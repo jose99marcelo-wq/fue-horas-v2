@@ -1,0 +1,254 @@
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Work } from '@/types';
+import { getWorks, saveWorks } from '@/utils/storage';
+import { useToast } from '@/hooks/use-toast';
+
+export const WorksManager = () => {
+  const [works, setWorks] = useState<Work[]>([]);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingWork, setEditingWork] = useState<Work | null>(null);
+  const [formData, setFormData] = useState({
+    id: '',
+    name: '',
+    customer: '',
+  });
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadWorks();
+  }, []);
+
+  const loadWorks = () => {
+    const loadedWorks = getWorks();
+    setWorks(loadedWorks);
+  };
+
+  const handleOpenDialog = (work?: Work) => {
+    if (work) {
+      setEditingWork(work);
+      setFormData({
+        id: work.id,
+        name: work.name,
+        customer: work.customer || '',
+      });
+    } else {
+      setEditingWork(null);
+      setFormData({
+        id: '',
+        name: '',
+        customer: '',
+      });
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setEditingWork(null);
+    setFormData({
+      id: '',
+      name: '',
+      customer: '',
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.id.trim() || !formData.name.trim()) {
+      toast({
+        title: 'Erro',
+        description: 'Por favor, preencha todos os campos obrigatórios.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const updatedWorks = [...works];
+
+    if (editingWork) {
+      // Check if ID changed and if new ID already exists
+      if (formData.id !== editingWork.id && updatedWorks.some(w => w.id === formData.id)) {
+        toast({
+          title: 'Erro',
+          description: 'Já existe uma obra com este ID.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      
+      const index = updatedWorks.findIndex(w => w.id === editingWork.id);
+      if (index !== -1) {
+        updatedWorks[index] = {
+          id: formData.id,
+          name: formData.name,
+          customer: formData.customer,
+        };
+      }
+    } else {
+      if (updatedWorks.some(w => w.id === formData.id)) {
+        toast({
+          title: 'Erro',
+          description: 'Já existe uma obra com este ID.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      updatedWorks.push({
+        id: formData.id,
+        name: formData.name,
+        customer: formData.customer,
+      });
+    }
+
+    saveWorks(updatedWorks);
+    setWorks(updatedWorks);
+    handleCloseDialog();
+
+    toast({
+      title: 'Sucesso',
+      description: editingWork ? 'Obra atualizada com sucesso!' : 'Obra adicionada com sucesso!',
+    });
+  };
+
+  const handleDelete = (workId: string) => {
+    if (confirm('Tem a certeza que deseja eliminar esta obra?')) {
+      const updatedWorks = works.filter(w => w.id !== workId);
+      saveWorks(updatedWorks);
+      setWorks(updatedWorks);
+
+      toast({
+        title: 'Sucesso',
+        description: 'Obra eliminada com sucesso!',
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Gestão de Obras</CardTitle>
+              <CardDescription>Adicione e gira as obras do sistema</CardDescription>
+            </div>
+            <Button onClick={() => handleOpenDialog()}>
+              <Plus className="mr-2 h-4 w-4" />
+              Adicionar Obra
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ID Obra</TableHead>
+                <TableHead>Descritivo</TableHead>
+                <TableHead>Cliente</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {works.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    Nenhuma obra registada
+                  </TableCell>
+                </TableRow>
+              ) : (
+                works.map((work) => (
+                  <TableRow key={work.id}>
+                    <TableCell className="font-medium">{work.id}</TableCell>
+                    <TableCell>{work.name}</TableCell>
+                    <TableCell>{work.customer}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleOpenDialog(work)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(work.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingWork ? 'Editar Obra' : 'Adicionar Nova Obra'}
+            </DialogTitle>
+            <DialogDescription>
+              Preencha os dados da obra
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="workId">ID Obra *</Label>
+              <Input
+                id="workId"
+                value={formData.id}
+                onChange={(e) => setFormData({ ...formData, id: e.target.value })}
+                placeholder="Ex: 001"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Descritivo *</Label>
+              <Input
+                id="description"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="Ex: Obra Edifício Central"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="customer">Cliente</Label>
+              <Input
+                id="customer"
+                value={formData.customer}
+                onChange={(e) => setFormData({ ...formData, customer: e.target.value })}
+                placeholder="Ex: Cliente A"
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                {editingWork ? 'Guardar' : 'Adicionar'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
