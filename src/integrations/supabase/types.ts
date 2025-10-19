@@ -14,7 +14,180 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      active_sessions: {
+        Row: {
+          created_at: string | null
+          employee_id: string
+          id: string
+          paused_time: number | null
+          start_time: number
+          status: string
+          total_paused_duration: number | null
+          updated_at: string | null
+          work_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          employee_id: string
+          id?: string
+          paused_time?: number | null
+          start_time: number
+          status: string
+          total_paused_duration?: number | null
+          updated_at?: string | null
+          work_id: string
+        }
+        Update: {
+          created_at?: string | null
+          employee_id?: string
+          id?: string
+          paused_time?: number | null
+          start_time?: number
+          status?: string
+          total_paused_duration?: number | null
+          updated_at?: string | null
+          work_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "active_sessions_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "active_sessions_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "works"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_config: {
+        Row: {
+          created_at: string | null
+          id: string
+          pin: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          pin?: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          pin?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      completed_sessions: {
+        Row: {
+          created_at: string | null
+          date: string
+          employee_id: string
+          employee_name: string
+          end_time: number
+          id: string
+          start_time: number
+          total_duration: number
+          work_id: string
+          work_name: string
+        }
+        Insert: {
+          created_at?: string | null
+          date: string
+          employee_id: string
+          employee_name: string
+          end_time: number
+          id?: string
+          start_time: number
+          total_duration: number
+          work_id: string
+          work_name: string
+        }
+        Update: {
+          created_at?: string | null
+          date?: string
+          employee_id?: string
+          employee_name?: string
+          end_time?: number
+          id?: string
+          start_time?: number
+          total_duration?: number
+          work_id?: string
+          work_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "completed_sessions_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "completed_sessions_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "works"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employees: {
+        Row: {
+          avatar: string
+          created_at: string | null
+          id: string
+          name: string
+          photo: string | null
+          pin: string
+        }
+        Insert: {
+          avatar: string
+          created_at?: string | null
+          id?: string
+          name: string
+          photo?: string | null
+          pin: string
+        }
+        Update: {
+          avatar?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          photo?: string | null
+          pin?: string
+        }
+        Relationships: []
+      }
+      works: {
+        Row: {
+          created_at: string | null
+          customer: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          customer: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          customer?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
