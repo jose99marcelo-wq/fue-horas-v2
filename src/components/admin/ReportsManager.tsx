@@ -3,17 +3,19 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getEmployees, getCompletedSessions } from '@/utils/storage';
 import { Employee, CompletedSession } from '@/types';
-import { Download, Calendar } from 'lucide-react';
+import { Download, Calendar, FileText, Grid3x3 } from 'lucide-react';
 import { toast } from 'sonner';
-import { format, startOfWeek, endOfWeek, isWithinInterval, parseISO } from 'date-fns';
+import { format, startOfWeek, endOfWeek, isWithinInterval, parseISO, addDays, isSameDay } from 'date-fns';
 import { pt } from 'date-fns/locale';
 
 export const ReportsManager = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedEmployee, setSelectedEmployee] = useState<string>('all');
   const [selectedWeek, setSelectedWeek] = useState<Date>(new Date());
+  const [viewMode, setViewMode] = useState<'csv' | 'grid'>('csv');
 
   useEffect(() => {
     setEmployees(getEmployees());
@@ -106,13 +108,75 @@ export const ReportsManager = () => {
     toast.success(`Exportados ${employees.length} relatórios`);
   };
 
+  // Generate time slots from 7:30 to 19:30
+  const generateTimeSlots = () => {
+    const slots = [];
+    for (let hour = 7; hour < 20; hour++) {
+      slots.push({
+        start: `${hour}:30`,
+        end: `${hour + 1}:30`,
+        startMinutes: hour * 60 + 30,
+        endMinutes: (hour + 1) * 60 + 30
+      });
+    }
+    return slots;
+  };
+
+  const timeSlots = generateTimeSlots();
+
+  // Get work ID for a specific employee, day and time slot
+  const getWorkIdForSlot = (employeeId: string, day: Date, slotStart: number, slotEnd: number) => {
+    const allSessions = getCompletedSessions();
+    const employeeSessions = allSessions.filter(s => s.employeeId === employeeId);
+
+    for (const session of employeeSessions) {
+      const sessionDate = parseISO(session.date);
+      if (!isSameDay(sessionDate, day)) continue;
+
+      const startDate = new Date(session.startTime);
+      const endDate = new Date(session.endTime);
+      
+      const sessionStartMinutes = startDate.getHours() * 60 + startDate.getMinutes();
+      const sessionEndMinutes = endDate.getHours() * 60 + endDate.getMinutes();
+
+      // Check if session overlaps with this time slot
+      if (sessionStartMinutes < slotEnd && sessionEndMinutes > slotStart) {
+        return session.workId;
+      }
+    }
+    return null;
+  };
+
   const { start, end } = getWeekRange(selectedWeek);
+
+  // Generate days of the week
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    return addDays(start, i);
+  });
 
   return (
     <Card className="p-6">
       <h2 className="text-2xl font-bold mb-6">Relatórios Semanais</h2>
 
       <div className="space-y-6">
+        {/* View Mode Toggle */}
+        <div className="flex gap-2">
+          <Button
+            variant={viewMode === 'csv' ? 'default' : 'outline'}
+            onClick={() => setViewMode('csv')}
+          >
+            <FileText className="mr-2 h-4 w-4" />
+            Exportar CSV
+          </Button>
+          <Button
+            variant={viewMode === 'grid' ? 'default' : 'outline'}
+            onClick={() => setViewMode('grid')}
+          >
+            <Grid3x3 className="mr-2 h-4 w-4" />
+            Grade Horária
+          </Button>
+        </div>
+
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <Label>Semana</Label>
@@ -165,26 +229,86 @@ export const ReportsManager = () => {
           </div>
         </div>
 
-        <div className="flex gap-4">
-          <Button onClick={handleExport} className="flex-1">
-            <Download className="mr-2 h-4 w-4" />
-            Exportar Selecionado
-          </Button>
-          <Button onClick={handleExportAll} variant="outline" className="flex-1">
-            <Download className="mr-2 h-4 w-4" />
-            Exportar Todos (Individual)
-          </Button>
-        </div>
+        {/* CSV Export View */}
+        {viewMode === 'csv' && (
+          <>
+            <div className="flex gap-4">
+              <Button onClick={handleExport} className="flex-1">
+                <Download className="mr-2 h-4 w-4" />
+                Exportar Selecionado
+              </Button>
+              <Button onClick={handleExportAll} variant="outline" className="flex-1">
+                <Download className="mr-2 h-4 w-4" />
+                Exportar Todos (Individual)
+              </Button>
+            </div>
 
-        <div className="bg-muted p-4 rounded-lg">
-          <h3 className="font-semibold mb-2">Informações do Relatório CSV</h3>
-          <ul className="text-sm text-muted-foreground space-y-1">
-            <li>• Data e hora de cada registo</li>
-            <li>• Colaborador e obra associada</li>
-            <li>• Total de horas trabalhadas</li>
-            <li>• Breakdown diário por projeto</li>
-          </ul>
-        </div>
+            <div className="bg-muted p-4 rounded-lg">
+              <h3 className="font-semibold mb-2">Informações do Relatório CSV</h3>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>• Data e hora de cada registo</li>
+                <li>• Colaborador e obra associada</li>
+                <li>• Total de horas trabalhadas</li>
+                <li>• Breakdown diário por projeto</li>
+              </ul>
+            </div>
+          </>
+        )}
+
+        {/* Grid View */}
+        {viewMode === 'grid' && selectedEmployee !== 'all' && (
+          <div className="border rounded-lg overflow-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-32 sticky left-0 bg-background z-10 border-r">Horário</TableHead>
+                  {weekDays.map((day, index) => (
+                    <TableHead key={index} className="text-center min-w-32">
+                      <div className="font-semibold">{format(day, 'EEEE', { locale: pt })}</div>
+                      <div className="text-xs text-muted-foreground font-normal">
+                        {format(day, 'dd/MM', { locale: pt })}
+                      </div>
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {timeSlots.map((slot, slotIndex) => (
+                  <TableRow key={slotIndex}>
+                    <TableCell className="font-medium sticky left-0 bg-background z-10 border-r">
+                      {slot.start} - {slot.end}
+                    </TableCell>
+                    {weekDays.map((day, dayIndex) => {
+                      const workId = getWorkIdForSlot(
+                        selectedEmployee,
+                        day,
+                        slot.startMinutes,
+                        slot.endMinutes
+                      );
+                      return (
+                        <TableCell 
+                          key={dayIndex} 
+                          className={`text-center ${workId ? 'bg-primary/10 font-medium' : 'text-muted-foreground'}`}
+                        >
+                          {workId || '-'}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+
+        {/* Message when grid view is active but "all" is selected */}
+        {viewMode === 'grid' && selectedEmployee === 'all' && (
+          <div className="border rounded-lg p-8 text-center text-muted-foreground">
+            <Grid3x3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p className="text-lg font-medium mb-2">Selecione um Colaborador</p>
+            <p className="text-sm">Escolha um colaborador específico para visualizar a grade horária semanal</p>
+          </div>
+        )}
       </div>
     </Card>
   );
