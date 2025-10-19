@@ -185,25 +185,29 @@ export const ReportsManager = () => {
   const workHoursSummary = getWorkHoursSummary();
 
   return (
-    <Card className="p-6">
-      <h2 className="text-2xl font-bold mb-6">Relatórios Semanais</h2>
+    <Card className="p-4 md:p-6">
+      <h2 className="text-xl md:text-2xl font-bold mb-4 md:mb-6">Relatórios Semanais</h2>
 
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         {/* View Mode Toggle */}
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <Button
             variant={viewMode === 'csv' ? 'default' : 'outline'}
             onClick={() => setViewMode('csv')}
+            className="flex-1 sm:flex-none"
           >
             <FileText className="mr-2 h-4 w-4" />
-            Exportar CSV
+            <span className="hidden sm:inline">Exportar CSV</span>
+            <span className="sm:hidden">CSV</span>
           </Button>
           <Button
             variant={viewMode === 'grid' ? 'default' : 'outline'}
             onClick={() => setViewMode('grid')}
+            className="flex-1 sm:flex-none"
           >
             <Grid3x3 className="mr-2 h-4 w-4" />
-            Grade Horária
+            <span className="hidden sm:inline">Grade Horária</span>
+            <span className="sm:hidden">Grade</span>
           </Button>
         </div>
 

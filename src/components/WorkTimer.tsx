@@ -148,34 +148,34 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
   const selectedWorkData = works.find((w) => w.id === selectedWork);
 
   return (
-    <div className="flex flex-col items-center gap-8 w-full max-w-2xl">
+    <div className="flex flex-col items-center gap-6 md:gap-8 w-full max-w-2xl">
       <Button variant="ghost" onClick={onBack} className="self-start">
-        <ArrowLeft className="mr-2 h-5 w-5" />
+        <ArrowLeft className="mr-2 h-4 w-4 md:h-5 md:w-5" />
         Voltar
       </Button>
 
-      <Card className="p-8 w-full">
-        <h2 className="text-2xl font-bold mb-2 text-foreground">{employeeName}</h2>
-        <p className="text-muted-foreground mb-8">Registo de horas</p>
+      <Card className="p-4 sm:p-6 md:p-8 w-full">
+        <h2 className="text-xl md:text-2xl font-bold mb-2 text-foreground">{employeeName}</h2>
+        <p className="text-sm md:text-base text-muted-foreground mb-6 md:mb-8">Registo de horas</p>
 
-        <div className="space-y-8">
+        <div className="space-y-6 md:space-y-8">
           <div>
-            <label className="block text-sm font-medium mb-2 text-foreground">
+            <label className="block text-sm md:text-base font-medium mb-2 text-foreground">
               Selecione a obra
             </label>
             <Select value={selectedWork} onValueChange={setSelectedWork} disabled={!!session}>
-              <SelectTrigger className="w-full h-14 text-lg">
+              <SelectTrigger className="w-full h-12 md:h-14 text-base md:text-lg">
                 <SelectValue placeholder="Escolha uma obra" />
               </SelectTrigger>
               <SelectContent>
                 {works.map((work) => (
-                  <SelectItem key={work.id} value={work.id} className="text-lg py-3">
+                  <SelectItem key={work.id} value={work.id} className="text-base md:text-lg py-2 md:py-3">
                     <div>
                       <div>
                         <span className="font-bold">{work.id}</span>
                         <span> - {work.name}</span>
                       </div>
-                      <div className="text-sm text-muted-foreground">{work.customer}</div>
+                      <div className="text-xs md:text-sm text-muted-foreground">{work.customer}</div>
                     </div>
                   </SelectItem>
                 ))}
@@ -184,19 +184,19 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
           </div>
 
           {selectedWorkData && (
-            <div className="bg-muted p-6 rounded-lg">
+            <div className="bg-muted p-4 md:p-6 rounded-lg">
               <div className="text-center">
-                <div className="text-6xl font-bold font-mono mb-4 text-foreground">
+                <div className="text-4xl sm:text-5xl md:text-6xl font-bold font-mono mb-3 md:mb-4 text-foreground">
                   {formatTime(elapsedTime)}
                 </div>
                 {session && (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-background">
+                  <div className="inline-flex items-center gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full bg-background">
                     <div
-                      className={`w-3 h-3 rounded-full ${
+                      className={`w-2.5 md:w-3 h-2.5 md:h-3 rounded-full ${
                         session.status === 'running' ? 'bg-success animate-pulse' : 'bg-warning'
                       }`}
                     />
-                    <span className="text-sm font-medium text-foreground">
+                    <span className="text-xs md:text-sm font-medium text-foreground">
                       {session.status === 'running' ? 'Em execução' : 'Pausado'}
                     </span>
                   </div>
@@ -205,31 +205,31 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
             </div>
           )}
 
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
             {!session && (
-              <Button onClick={handleStart} size="lg" className="flex-1 h-16 text-lg">
-                <Play className="mr-2 h-6 w-6" />
+              <Button onClick={handleStart} size="lg" className="flex-1 h-14 md:h-16 text-base md:text-lg">
+                <Play className="mr-2 h-5 w-5 md:h-6 md:w-6" />
                 Iniciar
               </Button>
             )}
 
             {session && session.status === 'running' && (
-              <Button onClick={handlePause} size="lg" variant="outline" className="flex-1 h-16 text-lg">
-                <Pause className="mr-2 h-6 w-6" />
+              <Button onClick={handlePause} size="lg" variant="outline" className="flex-1 h-14 md:h-16 text-base md:text-lg">
+                <Pause className="mr-2 h-5 w-5 md:h-6 md:w-6" />
                 Pausa
               </Button>
             )}
 
             {session && session.status === 'paused' && (
-              <Button onClick={handleResume} size="lg" className="flex-1 h-16 text-lg">
-                <Play className="mr-2 h-6 w-6" />
+              <Button onClick={handleResume} size="lg" className="flex-1 h-14 md:h-16 text-base md:text-lg">
+                <Play className="mr-2 h-5 w-5 md:h-6 md:w-6" />
                 Retomar
               </Button>
             )}
 
             {session && (
-              <Button onClick={handleStop} size="lg" variant="destructive" className="flex-1 h-16 text-lg">
-                <Square className="mr-2 h-6 w-6" />
+              <Button onClick={handleStop} size="lg" variant="destructive" className="flex-1 h-14 md:h-16 text-base md:text-lg">
+                <Square className="mr-2 h-5 w-5 md:h-6 md:w-6" />
                 Parar
               </Button>
             )}

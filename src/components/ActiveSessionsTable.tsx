@@ -63,19 +63,19 @@ export const ActiveSessionsTable = () => {
   }
 
   return (
-    <Card className="w-full max-w-7xl mb-8 overflow-hidden">
-      <div className="bg-primary p-4 flex items-center gap-3">
-        <Clock className="h-6 w-6 text-primary-foreground" />
-        <h2 className="text-xl font-bold text-primary-foreground">Sessões Ativas</h2>
+    <Card className="w-full max-w-7xl mb-6 md:mb-8 overflow-hidden">
+      <div className="bg-primary p-3 md:p-4 flex items-center gap-2 md:gap-3">
+        <Clock className="h-5 w-5 md:h-6 md:w-6 text-primary-foreground" />
+        <h2 className="text-lg md:text-xl font-bold text-primary-foreground">Sessões Ativas</h2>
       </div>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
-              <TableHead className="font-semibold">Colaborador</TableHead>
-              <TableHead className="font-semibold">Obra</TableHead>
-              <TableHead className="font-semibold text-center">Tempo</TableHead>
-              <TableHead className="font-semibold text-center">Estado</TableHead>
+              <TableHead className="font-semibold min-w-[150px]">Colaborador</TableHead>
+              <TableHead className="font-semibold min-w-[200px]">Obra</TableHead>
+              <TableHead className="font-semibold text-center min-w-[120px]">Tempo</TableHead>
+              <TableHead className="font-semibold text-center min-w-[120px]">Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -87,23 +87,23 @@ export const ActiveSessionsTable = () => {
               return (
                 <TableRow key={`${session.employeeId}-${session.workId}`} className="hover:bg-muted/30">
                   <TableCell>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 md:gap-3">
                       {employee && <EmployeeAvatar employee={employee} size="sm" />}
-                      {!employee && <div className="w-8 h-8 text-lg">👤</div>}
-                      <span className="font-medium">{employee?.name}</span>
+                      {!employee && <div className="w-8 h-8 text-base md:text-lg">👤</div>}
+                      <span className="font-medium text-sm md:text-base">{employee?.name}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div>
-                      <div>
+                      <div className="text-sm md:text-base">
                         <span className="font-bold">{work?.id}</span>
                         <span className="font-medium"> - {work?.name}</span>
                       </div>
-                      <div className="text-sm text-muted-foreground">{work?.customer}</div>
+                      <div className="text-xs md:text-sm text-muted-foreground">{work?.customer}</div>
                     </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <div className="font-mono text-xl font-bold text-foreground">
+                    <div className="font-mono text-lg md:text-xl font-bold text-foreground">
                       {formatTime(elapsed)}
                     </div>
                   </TableCell>
