@@ -18,7 +18,11 @@ export const ReportsManager = () => {
   const [viewMode, setViewMode] = useState<'csv' | 'grid'>('csv');
 
   useEffect(() => {
-    setEmployees(getEmployees());
+    const loadData = async () => {
+      const loadedEmployees = await getEmployees();
+      setEmployees(loadedEmployees);
+    };
+    loadData();
   }, []);
 
   const getWeekRange = (date: Date) => {
@@ -81,8 +85,8 @@ export const ReportsManager = () => {
     toast.success('Relatório exportado com sucesso');
   };
 
-  const handleExport = () => {
-    const allSessions = getCompletedSessions();
+  const handleExport = async () => {
+    const allSessions = await getCompletedSessions();
     const weekSessions = filterSessionsByWeek(allSessions, selectedWeek);
 
     if (selectedEmployee === 'all') {
@@ -94,8 +98,8 @@ export const ReportsManager = () => {
     }
   };
 
-  const handleExportAll = () => {
-    const allSessions = getCompletedSessions();
+  const handleExportAll = async () => {
+    const allSessions = await getCompletedSessions();
     const weekSessions = filterSessionsByWeek(allSessions, selectedWeek);
 
     employees.forEach((employee) => {
@@ -125,8 +129,8 @@ export const ReportsManager = () => {
   const timeSlots = generateTimeSlots();
 
   // Get work ID for a specific employee, day and time slot
-  const getWorkIdForSlot = (employeeId: string, day: Date, slotStart: number, slotEnd: number) => {
-    const allSessions = getCompletedSessions();
+  const getWorkIdForSlot = async (employeeId: string, day: Date, slotStart: number, slotEnd: number) => {
+    const allSessions = await getCompletedSessions();
     const employeeSessions = allSessions.filter(s => s.employeeId === employeeId);
 
     for (const session of employeeSessions) {
@@ -147,18 +151,11 @@ export const ReportsManager = () => {
     return null;
   };
 
-  const { start, end } = getWeekRange(selectedWeek);
-
-  // Generate days of the week
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    return addDays(start, i);
-  });
-
   // Calculate hours summary by work for selected employee and week
-  const getWorkHoursSummary = () => {
+  const getWorkHoursSummary = async () => {
     if (selectedEmployee === 'all') return [];
     
-    const allSessions = getCompletedSessions();
+    const allSessions = await getCompletedSessions();
     const weekSessions = filterSessionsByWeek(allSessions, selectedWeek);
     const employeeSessions = weekSessions.filter(s => s.employeeId === selectedEmployee);
 
@@ -182,7 +179,35 @@ export const ReportsManager = () => {
     return Array.from(workSummary.values()).sort((a, b) => b.totalHours - a.totalHours);
   };
 
-  const workHoursSummary = getWorkHoursSummary();
+  const [workHoursSummary, setWorkHoursSummary] = useState<{ workId: string; workName: string; totalHours: number }[]>([]);
+  const [gridData, setGridData] = useState<Record<string, string | null>>({});
+
+  useEffect(() => {
+    if (viewMode === 'grid' && selectedEmployee !== 'all') {
+      // Load grid data and work hours summary
+      const loadGridData = async () => {
+        const data: Record<string, string | null> = {};
+        for (const slot of timeSlots) {
+          for (let i = 0; i < weekDays.length; i++) {
+            const key = `${i}-${slot.startMinutes}`;
+            data[key] = await getWorkIdForSlot(selectedEmployee, weekDays[i], slot.startMinutes, slot.endMinutes);
+          }
+        }
+        setGridData(data);
+        
+        const summary = await getWorkHoursSummary();
+        setWorkHoursSummary(summary);
+      };
+      loadGridData();
+    }
+  }, [selectedEmployee, selectedWeek, viewMode]);
+
+  const { start, end} = getWeekRange(selectedWeek);
+
+  // Generate days of the week
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    return addDays(start, i);
+  });
 
   return (
     <Card className="p-4 md:p-6">
@@ -314,12 +339,7 @@ export const ReportsManager = () => {
                         {slot.start} - {slot.end}
                       </TableCell>
                       {weekDays.map((day, dayIndex) => {
-                        const workId = getWorkIdForSlot(
-                          selectedEmployee,
-                          day,
-                          slot.startMinutes,
-                          slot.endMinutes
-                        );
+                        const workId = gridData[`${dayIndex}-${slot.startMinutes}`];
                         return (
                           <TableCell 
                             key={dayIndex} 

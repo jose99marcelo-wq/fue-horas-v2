@@ -26,10 +26,12 @@ export const ActiveSessionsTable = () => {
       }
     };
 
-    const loadData = () => {
+    const loadData = async () => {
       loadSessions();
-      setEmployees(getEmployees());
-      setWorks(getWorks());
+      const loadedEmployees = await getEmployees();
+      const loadedWorks = await getWorks();
+      setEmployees(loadedEmployees);
+      setWorks(loadedWorks);
     };
 
     loadData();

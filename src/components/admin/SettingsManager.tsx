@@ -12,10 +12,10 @@ export const SettingsManager = () => {
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
 
-  const handleChangePin = (e: React.FormEvent) => {
+  const handleChangePin = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const adminConfig = getAdminConfig();
+    const adminConfig = await getAdminConfig();
 
     if (currentPin !== adminConfig.pin) {
       toast.error('PIN atual incorreto');
@@ -32,7 +32,7 @@ export const SettingsManager = () => {
       return;
     }
 
-    saveAdminConfig({ pin: newPin });
+    await saveAdminConfig({ pin: newPin });
     toast.success('PIN de administrador atualizado');
 
     setCurrentPin('');

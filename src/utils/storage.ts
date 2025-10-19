@@ -1,48 +1,151 @@
 import { Employee, Work, CompletedSession, AdminConfig } from '@/types';
-
-const EMPLOYEES_KEY = 'urbanedge_employees';
-const WORKS_KEY = 'urbanedge_works';
-const COMPLETED_SESSIONS_KEY = 'urbanedge_completed_sessions';
-const ADMIN_CONFIG_KEY = 'urbanedge_admin_config';
+import { supabase } from '@/integrations/supabase/client';
 
 // Employees
-export const getEmployees = (): Employee[] => {
-  const data = localStorage.getItem(EMPLOYEES_KEY);
-  return data ? JSON.parse(data) : [];
+export const getEmployees = async (): Promise<Employee[]> => {
+  const { data, error } = await supabase
+    .from('employees')
+    .select('*')
+    .order('name');
+  
+  if (error) {
+    console.error('Error fetching employees:', error);
+    return [];
+  }
+  
+  return data || [];
 };
 
-export const saveEmployees = (employees: Employee[]) => {
-  localStorage.setItem(EMPLOYEES_KEY, JSON.stringify(employees));
+export const saveEmployees = async (employees: Employee[]) => {
+  // Delete all existing employees
+  await supabase.from('employees').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  
+  // Insert new employees
+  const { error } = await supabase
+    .from('employees')
+    .insert(employees.map(emp => ({
+      id: emp.id,
+      name: emp.name,
+      avatar: emp.avatar,
+      photo: emp.photo,
+      pin: emp.pin
+    })));
+  
+  if (error) {
+    console.error('Error saving employees:', error);
+  }
 };
 
 // Works
-export const getWorks = (): Work[] => {
-  const data = localStorage.getItem(WORKS_KEY);
-  return data ? JSON.parse(data) : [];
+export const getWorks = async (): Promise<Work[]> => {
+  const { data, error } = await supabase
+    .from('works')
+    .select('*')
+    .order('name');
+  
+  if (error) {
+    console.error('Error fetching works:', error);
+    return [];
+  }
+  
+  return data || [];
 };
 
-export const saveWorks = (works: Work[]) => {
-  localStorage.setItem(WORKS_KEY, JSON.stringify(works));
+export const saveWorks = async (works: Work[]) => {
+  // Delete all existing works
+  await supabase.from('works').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  
+  // Insert new works
+  const { error } = await supabase
+    .from('works')
+    .insert(works.map(work => ({
+      id: work.id,
+      name: work.name,
+      customer: work.customer
+    })));
+  
+  if (error) {
+    console.error('Error saving works:', error);
+  }
 };
 
 // Completed Sessions
-export const getCompletedSessions = (): CompletedSession[] => {
-  const data = localStorage.getItem(COMPLETED_SESSIONS_KEY);
-  return data ? JSON.parse(data) : [];
+export const getCompletedSessions = async (): Promise<CompletedSession[]> => {
+  const { data, error } = await supabase
+    .from('completed_sessions')
+    .select('*')
+    .order('date', { ascending: false });
+  
+  if (error) {
+    console.error('Error fetching completed sessions:', error);
+    return [];
+  }
+  
+  return (data || []).map(d => ({
+    id: d.id,
+    employeeId: d.employee_id,
+    employeeName: d.employee_name,
+    workId: d.work_id,
+    workName: d.work_name,
+    startTime: d.start_time,
+    endTime: d.end_time,
+    totalDuration: d.total_duration,
+    date: d.date
+  }));
 };
 
-export const saveCompletedSession = (session: CompletedSession) => {
-  const sessions = getCompletedSessions();
-  sessions.push(session);
-  localStorage.setItem(COMPLETED_SESSIONS_KEY, JSON.stringify(sessions));
+export const saveCompletedSession = async (session: CompletedSession) => {
+  const { error } = await supabase
+    .from('completed_sessions')
+    .insert({
+      id: session.id,
+      employee_id: session.employeeId,
+      employee_name: session.employeeName,
+      work_id: session.workId,
+      work_name: session.workName,
+      start_time: session.startTime,
+      end_time: session.endTime,
+      total_duration: session.totalDuration,
+      date: session.date
+    });
+  
+  if (error) {
+    console.error('Error saving completed session:', error);
+  }
 };
 
 // Admin Config
-export const getAdminConfig = (): AdminConfig => {
-  const data = localStorage.getItem(ADMIN_CONFIG_KEY);
-  return data ? JSON.parse(data) : { pin: '9999' };
+export const getAdminConfig = async (): Promise<AdminConfig> => {
+  const { data, error } = await supabase
+    .from('admin_config')
+    .select('*')
+    .limit(1)
+    .single();
+  
+  if (error) {
+    console.error('Error fetching admin config:', error);
+    return { pin: '9999' };
+  }
+  
+  return { pin: data.pin };
 };
 
-export const saveAdminConfig = (config: AdminConfig) => {
-  localStorage.setItem(ADMIN_CONFIG_KEY, JSON.stringify(config));
+export const saveAdminConfig = async (config: AdminConfig) => {
+  // Update the first (and only) admin config record
+  const { data: existing } = await supabase
+    .from('admin_config')
+    .select('id')
+    .limit(1)
+    .single();
+  
+  if (existing) {
+    const { error } = await supabase
+      .from('admin_config')
+      .update({ pin: config.pin })
+      .eq('id', existing.id);
+    
+    if (error) {
+      console.error('Error updating admin config:', error);
+    }
+  }
 };

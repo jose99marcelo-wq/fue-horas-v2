@@ -25,8 +25,8 @@ export const WorksManager = () => {
     loadWorks();
   }, []);
 
-  const loadWorks = () => {
-    const loadedWorks = getWorks();
+  const loadWorks = async () => {
+    const loadedWorks = await getWorks();
     setWorks(loadedWorks);
   };
 
@@ -59,7 +59,7 @@ export const WorksManager = () => {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.id.trim() || !formData.name.trim()) {
@@ -109,7 +109,7 @@ export const WorksManager = () => {
       });
     }
 
-    saveWorks(updatedWorks);
+    await saveWorks(updatedWorks);
     setWorks(updatedWorks);
     handleCloseDialog();
 
@@ -119,10 +119,10 @@ export const WorksManager = () => {
     });
   };
 
-  const handleDelete = (workId: string) => {
+  const handleDelete = async (workId: string) => {
     if (confirm('Tem a certeza que deseja eliminar esta obra?')) {
       const updatedWorks = works.filter(w => w.id !== workId);
-      saveWorks(updatedWorks);
+      await saveWorks(updatedWorks);
       setWorks(updatedWorks);
 
       toast({

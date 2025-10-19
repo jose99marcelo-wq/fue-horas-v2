@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -12,8 +12,16 @@ import { WorksManager } from '@/components/admin/WorksManager';
 
 const Admin = () => {
   const [authenticated, setAuthenticated] = useState(false);
+  const [adminPin, setAdminPin] = useState('9999');
   const navigate = useNavigate();
-  const adminConfig = getAdminConfig();
+
+  useEffect(() => {
+    const loadConfig = async () => {
+      const config = await getAdminConfig();
+      setAdminPin(config.pin);
+    };
+    loadConfig();
+  }, []);
 
   const handlePinSuccess = () => {
     setAuthenticated(true);
@@ -28,7 +36,7 @@ const Admin = () => {
       <div className="min-h-screen bg-background flex items-center justify-center p-8">
         <PinInput
           employeeName="Administrador"
-          correctPin={adminConfig.pin}
+          correctPin={adminPin}
           onSuccess={handlePinSuccess}
           onBack={handleBack}
         />

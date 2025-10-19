@@ -27,8 +27,9 @@ export const EmployeesManager = () => {
     loadEmployees();
   }, []);
 
-  const loadEmployees = () => {
-    setEmployees(getEmployees());
+  const loadEmployees = async () => {
+    const loaded = await getEmployees();
+    setEmployees(loaded);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -54,7 +55,7 @@ export const EmployeesManager = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.name || !formData.avatar || !formData.pin) {
@@ -67,13 +68,13 @@ export const EmployeesManager = () => {
       return;
     }
 
-    const allEmployees = getEmployees();
+    const allEmployees = await getEmployees();
 
     if (editingEmployee) {
       const updated = allEmployees.map((emp) =>
         emp.id === editingEmployee.id ? { ...editingEmployee, ...formData } : emp
       );
-      saveEmployees(updated);
+      await saveEmployees(updated);
       toast.success('Colaborador atualizado');
     } else {
       const newEmployee: Employee = {
@@ -83,11 +84,11 @@ export const EmployeesManager = () => {
         photo: formData.photo || undefined,
         pin: formData.pin,
       };
-      saveEmployees([...allEmployees, newEmployee]);
+      await saveEmployees([...allEmployees, newEmployee]);
       toast.success('Colaborador adicionado');
     }
 
-    loadEmployees();
+    await loadEmployees();
     handleCloseDialog();
   };
 
@@ -102,11 +103,11 @@ export const EmployeesManager = () => {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm('Tem a certeza que deseja eliminar este colaborador?')) {
-      const allEmployees = getEmployees();
-      saveEmployees(allEmployees.filter((emp) => emp.id !== id));
-      loadEmployees();
+      const allEmployees = await getEmployees();
+      await saveEmployees(allEmployees.filter((emp) => emp.id !== id));
+      await loadEmployees();
       toast.success('Colaborador eliminado');
     }
   };

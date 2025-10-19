@@ -109,7 +109,7 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
     }
   };
 
-  const handleStop = () => {
+  const handleStop = async () => {
     if (session) {
       const endTime = session.status === 'running' ? Date.now() : session.pausedTime;
       const finalTime = endTime - session.startTime - session.totalPausedDuration;
@@ -120,7 +120,7 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
       const selectedWorkData = works.find((w) => w.id === session.workId);
       
       // Save completed session
-      saveCompletedSession({
+      await saveCompletedSession({
         id: Date.now().toString(),
         employeeId: session.employeeId,
         employeeName: employeeName,

@@ -20,8 +20,13 @@ const Index = () => {
   const [works, setWorks] = useState<any[]>([]);
 
   useEffect(() => {
-    setEmployees(getEmployees());
-    setWorks(getWorks());
+    const loadData = async () => {
+      const loadedEmployees = await getEmployees();
+      const loadedWorks = await getWorks();
+      setEmployees(loadedEmployees);
+      setWorks(loadedWorks);
+    };
+    loadData();
   }, []);
 
   const handleEmployeeSelect = (employee: Employee) => {

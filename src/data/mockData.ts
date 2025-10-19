@@ -69,20 +69,21 @@ const defaultWorks: Work[] = [
 ];
 
 // Initialize data if not exists
-const initializeData = () => {
-  const existingEmployees = getEmployees();
-  const existingWorks = getWorks();
+const initializeData = async () => {
+  const existingEmployees = await getEmployees();
+  const existingWorks = await getWorks();
 
   if (existingEmployees.length === 0) {
-    saveEmployees(defaultEmployees);
+    await saveEmployees(defaultEmployees);
   }
 
   if (existingWorks.length === 0) {
-    saveWorks(defaultWorks);
+    await saveWorks(defaultWorks);
   }
 };
 
 initializeData();
 
-export const employees = getEmployees();
-export const works = getWorks();
+// Export empty arrays initially, components will load data async
+export const employees: Employee[] = [];
+export const works: Work[] = [];
