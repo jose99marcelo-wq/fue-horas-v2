@@ -154,6 +154,36 @@ export const ReportsManager = () => {
     return addDays(start, i);
   });
 
+  // Calculate hours summary by work for selected employee and week
+  const getWorkHoursSummary = () => {
+    if (selectedEmployee === 'all') return [];
+    
+    const allSessions = getCompletedSessions();
+    const weekSessions = filterSessionsByWeek(allSessions, selectedWeek);
+    const employeeSessions = weekSessions.filter(s => s.employeeId === selectedEmployee);
+
+    const workSummary = new Map<string, { workId: string; workName: string; totalHours: number }>();
+
+    employeeSessions.forEach(session => {
+      const existing = workSummary.get(session.workId);
+      const hours = session.totalDuration / 3600000; // Convert ms to hours
+
+      if (existing) {
+        existing.totalHours += hours;
+      } else {
+        workSummary.set(session.workId, {
+          workId: session.workId,
+          workName: session.workName,
+          totalHours: hours
+        });
+      }
+    });
+
+    return Array.from(workSummary.values()).sort((a, b) => b.totalHours - a.totalHours);
+  };
+
+  const workHoursSummary = getWorkHoursSummary();
+
   return (
     <Card className="p-6">
       <h2 className="text-2xl font-bold mb-6">Relatórios Semanais</h2>
@@ -257,48 +287,84 @@ export const ReportsManager = () => {
 
         {/* Grid View */}
         {viewMode === 'grid' && selectedEmployee !== 'all' && (
-          <div className="border rounded-lg overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-32 sticky left-0 bg-background z-10 border-r">Horário</TableHead>
-                  {weekDays.map((day, index) => (
-                    <TableHead key={index} className="text-center min-w-32">
-                      <div className="font-semibold">{format(day, 'EEEE', { locale: pt })}</div>
-                      <div className="text-xs text-muted-foreground font-normal">
-                        {format(day, 'dd/MM', { locale: pt })}
-                      </div>
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {timeSlots.map((slot, slotIndex) => (
-                  <TableRow key={slotIndex}>
-                    <TableCell className="font-medium sticky left-0 bg-background z-10 border-r">
-                      {slot.start} - {slot.end}
-                    </TableCell>
-                    {weekDays.map((day, dayIndex) => {
-                      const workId = getWorkIdForSlot(
-                        selectedEmployee,
-                        day,
-                        slot.startMinutes,
-                        slot.endMinutes
-                      );
-                      return (
-                        <TableCell 
-                          key={dayIndex} 
-                          className={`text-center ${workId ? 'bg-primary/10 font-medium' : 'text-muted-foreground'}`}
-                        >
-                          {workId || '-'}
-                        </TableCell>
-                      );
-                    })}
+          <>
+            <div className="border rounded-lg overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-32 sticky left-0 bg-background z-10 border-r">Horário</TableHead>
+                    {weekDays.map((day, index) => (
+                      <TableHead key={index} className="text-center min-w-32">
+                        <div className="font-semibold">{format(day, 'EEEE', { locale: pt })}</div>
+                        <div className="text-xs text-muted-foreground font-normal">
+                          {format(day, 'dd/MM', { locale: pt })}
+                        </div>
+                      </TableHead>
+                    ))}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {timeSlots.map((slot, slotIndex) => (
+                    <TableRow key={slotIndex}>
+                      <TableCell className="font-medium sticky left-0 bg-background z-10 border-r">
+                        {slot.start} - {slot.end}
+                      </TableCell>
+                      {weekDays.map((day, dayIndex) => {
+                        const workId = getWorkIdForSlot(
+                          selectedEmployee,
+                          day,
+                          slot.startMinutes,
+                          slot.endMinutes
+                        );
+                        return (
+                          <TableCell 
+                            key={dayIndex} 
+                            className={`text-center ${workId ? 'bg-primary/10 font-medium' : 'text-muted-foreground'}`}
+                          >
+                            {workId || '-'}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Work Hours Summary Table */}
+            {workHoursSummary.length > 0 && (
+              <div className="border rounded-lg overflow-auto">
+                <div className="p-4 border-b bg-muted/50">
+                  <h3 className="font-semibold">Somatório de Horas por Obra</h3>
+                  <p className="text-sm text-muted-foreground">Total de horas trabalhadas em cada obra na semana selecionada</p>
+                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>ID Obra</TableHead>
+                      <TableHead>Nome da Obra</TableHead>
+                      <TableHead className="text-right">Total de Horas</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {workHoursSummary.map((work) => (
+                      <TableRow key={work.workId}>
+                        <TableCell className="font-medium">{work.workId}</TableCell>
+                        <TableCell>{work.workName}</TableCell>
+                        <TableCell className="text-right font-semibold">{work.totalHours.toFixed(2)}h</TableCell>
+                      </TableRow>
+                    ))}
+                    <TableRow className="bg-muted/50 font-bold">
+                      <TableCell colSpan={2}>Total Geral</TableCell>
+                      <TableCell className="text-right">
+                        {workHoursSummary.reduce((acc, work) => acc + work.totalHours, 0).toFixed(2)}h
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </>
         )}
 
         {/* Message when grid view is active but "all" is selected */}
