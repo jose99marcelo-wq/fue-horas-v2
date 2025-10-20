@@ -1,18 +1,48 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Users, FileText, Settings, Briefcase } from 'lucide-react';
+import { PinInput } from '@/components/PinInput';
+import { getAdminConfig } from '@/utils/storage';
 import { EmployeesManager } from '@/components/admin/EmployeesManager';
 import { ReportsManager } from '@/components/admin/ReportsManager';
 import { SettingsManager } from '@/components/admin/SettingsManager';
 import { WorksManager } from '@/components/admin/WorksManager';
 
 const Admin = () => {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [adminPin, setAdminPin] = useState('999999');
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const loadConfig = async () => {
+      const config = await getAdminConfig();
+      setAdminPin(config.pin);
+    };
+    loadConfig();
+  }, []);
+
+  const handlePinSuccess = () => {
+    setAuthenticated(true);
+  };
 
   const handleBack = () => {
     navigate('/');
   };
+
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-8">
+        <PinInput
+          employeeName="Administrador"
+          correctPin={adminPin}
+          onSuccess={handlePinSuccess}
+          onBack={handleBack}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
