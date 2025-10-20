@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Employee } from '@/types';
-import { getEmployees, saveEmployees } from '@/utils/storage';
+import { getEmployees, addEmployee, updateEmployee, deleteEmployee } from '@/utils/storage';
 import { Plus, Pencil, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { EmployeeAvatar } from '@/components/EmployeeAvatar';
@@ -68,28 +68,31 @@ export const EmployeesManager = () => {
       return;
     }
 
-    const allEmployees = await getEmployees();
+    try {
+      if (editingEmployee) {
+        await updateEmployee({
+          ...editingEmployee,
+          ...formData,
+          photo: formData.photo || undefined
+        });
+        toast.success('Colaborador atualizado');
+      } else {
+        const newEmployee: Employee = {
+          id: crypto.randomUUID(),
+          name: formData.name,
+          avatar: formData.avatar,
+          photo: formData.photo || undefined,
+          pin: formData.pin,
+        };
+        await addEmployee(newEmployee);
+        toast.success('Colaborador adicionado');
+      }
 
-    if (editingEmployee) {
-      const updated = allEmployees.map((emp) =>
-        emp.id === editingEmployee.id ? { ...editingEmployee, ...formData } : emp
-      );
-      await saveEmployees(updated);
-      toast.success('Colaborador atualizado');
-    } else {
-      const newEmployee: Employee = {
-        id: Date.now().toString(),
-        name: formData.name,
-        avatar: formData.avatar,
-        photo: formData.photo || undefined,
-        pin: formData.pin,
-      };
-      await saveEmployees([...allEmployees, newEmployee]);
-      toast.success('Colaborador adicionado');
+      await loadEmployees();
+      handleCloseDialog();
+    } catch (error) {
+      toast.error('Erro ao guardar colaborador');
     }
-
-    await loadEmployees();
-    handleCloseDialog();
   };
 
   const handleEdit = (employee: Employee) => {
@@ -105,10 +108,13 @@ export const EmployeesManager = () => {
 
   const handleDelete = async (id: string) => {
     if (confirm('Tem a certeza que deseja eliminar este colaborador?')) {
-      const allEmployees = await getEmployees();
-      await saveEmployees(allEmployees.filter((emp) => emp.id !== id));
-      await loadEmployees();
-      toast.success('Colaborador eliminado');
+      try {
+        await deleteEmployee(id);
+        await loadEmployees();
+        toast.success('Colaborador eliminado');
+      } catch (error) {
+        toast.error('Erro ao eliminar colaborador');
+      }
     }
   };
 

@@ -36,6 +36,52 @@ export const saveEmployees = async (employees: Employee[]) => {
   }
 };
 
+export const addEmployee = async (employee: Employee) => {
+  const { error } = await supabase
+    .from('employees')
+    .insert({
+      id: employee.id,
+      name: employee.name,
+      avatar: employee.avatar,
+      photo: employee.photo,
+      pin: employee.pin
+    });
+  
+  if (error) {
+    console.error('Error adding employee:', error);
+    throw error;
+  }
+};
+
+export const updateEmployee = async (employee: Employee) => {
+  const { error } = await supabase
+    .from('employees')
+    .update({
+      name: employee.name,
+      avatar: employee.avatar,
+      photo: employee.photo,
+      pin: employee.pin
+    })
+    .eq('id', employee.id);
+  
+  if (error) {
+    console.error('Error updating employee:', error);
+    throw error;
+  }
+};
+
+export const deleteEmployee = async (id: string) => {
+  const { error } = await supabase
+    .from('employees')
+    .delete()
+    .eq('id', id);
+  
+  if (error) {
+    console.error('Error deleting employee:', error);
+    throw error;
+  }
+};
+
 // Works
 export const getWorks = async (): Promise<Work[]> => {
   const { data, error } = await supabase
