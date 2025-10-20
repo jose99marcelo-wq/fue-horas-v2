@@ -63,8 +63,8 @@ export const EmployeesManager = () => {
       return;
     }
 
-    if (formData.pin.length !== 4 || !/^\d+$/.test(formData.pin)) {
-      toast.error('PIN deve ter 4 dígitos');
+    if (formData.pin.length !== 6 || !/^\d+$/.test(formData.pin)) {
+      toast.error('PIN deve ter 6 dígitos');
       return;
     }
 
@@ -213,14 +213,14 @@ export const EmployeesManager = () => {
                 />
               </div>
               <div>
-                <Label htmlFor="pin">PIN (4 dígitos)</Label>
+                <Label htmlFor="pin">PIN (6 dígitos)</Label>
                 <Input
                   id="pin"
                   type="password"
                   value={formData.pin}
                   onChange={(e) => setFormData({ ...formData, pin: e.target.value })}
-                  placeholder="1234"
-                  maxLength={4}
+                  placeholder="123456"
+                  maxLength={6}
                 />
               </div>
               <div className="flex gap-2">

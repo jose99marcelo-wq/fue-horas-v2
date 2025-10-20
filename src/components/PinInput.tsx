@@ -15,12 +15,12 @@ export const PinInput = ({ employeeName, correctPin, onSuccess, onBack }: PinInp
   const [error, setError] = useState(false);
 
   const handleNumberClick = (num: string) => {
-    if (pin.length < 4) {
+    if (pin.length < 6) {
       const newPin = pin + num;
       setPin(newPin);
       setError(false);
 
-      if (newPin.length === 4) {
+      if (newPin.length === 6) {
         if (newPin === correctPin) {
           setTimeout(() => onSuccess(), 300);
         } else {
@@ -60,11 +60,11 @@ export const PinInput = ({ employeeName, correctPin, onSuccess, onBack }: PinInp
           Introduza o seu PIN
         </p>
 
-        <div className="flex justify-center gap-3 md:gap-4 mb-6 md:mb-8">
-          {[0, 1, 2, 3].map((i) => (
+        <div className="flex justify-center gap-2 md:gap-3 mb-6 md:mb-8">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className={`w-12 h-12 md:w-16 md:h-16 rounded-lg border-2 flex items-center justify-center text-2xl md:text-3xl transition-colors ${
+              className={`w-10 h-10 md:w-14 md:h-14 rounded-lg border-2 flex items-center justify-center text-2xl md:text-3xl transition-colors ${
                 error
                   ? 'border-destructive bg-destructive/10'
                   : pin.length > i

@@ -22,8 +22,8 @@ export const SettingsManager = () => {
       return;
     }
 
-    if (newPin.length !== 4 || !/^\d+$/.test(newPin)) {
-      toast.error('Novo PIN deve ter 4 dígitos');
+    if (newPin.length !== 6 || !/^\d+$/.test(newPin)) {
+      toast.error('Novo PIN deve ter 6 dígitos');
       return;
     }
 
@@ -58,19 +58,19 @@ export const SettingsManager = () => {
                 type="password"
                 value={currentPin}
                 onChange={(e) => setCurrentPin(e.target.value)}
-                placeholder="****"
-                maxLength={4}
+                placeholder="******"
+                maxLength={6}
               />
             </div>
             <div>
-              <Label htmlFor="new-pin">Novo PIN (4 dígitos)</Label>
+              <Label htmlFor="new-pin">Novo PIN (6 dígitos)</Label>
               <Input
                 id="new-pin"
                 type="password"
                 value={newPin}
                 onChange={(e) => setNewPin(e.target.value)}
-                placeholder="****"
-                maxLength={4}
+                placeholder="******"
+                maxLength={6}
               />
             </div>
             <div>
@@ -80,8 +80,8 @@ export const SettingsManager = () => {
                 type="password"
                 value={confirmPin}
                 onChange={(e) => setConfirmPin(e.target.value)}
-                placeholder="****"
-                maxLength={4}
+                placeholder="******"
+                maxLength={6}
               />
             </div>
             <Button type="submit" className="w-full">
