@@ -7,13 +7,15 @@ import { ActiveSessionsTable } from '@/components/ActiveSessionsTable';
 import { Button } from '@/components/ui/button';
 import { Employee } from '@/types';
 import { getEmployees, getWorks } from '@/utils/storage';
-import { Clock, Settings } from 'lucide-react';
+import { Clock, Settings, LogOut } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
 
 type Screen = 'employees' | 'pin' | 'timer';
 
 const Index = () => {
   const navigate = useNavigate();
+  const { isAdmin, signOut } = useAuth();
   const [screen, setScreen] = useState<Screen>('employees');
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -50,9 +52,31 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col p-4 sm:p-6 md:p-8">
-      {/* Logo no canto superior esquerdo */}
-      <div className="w-full max-w-7xl mx-auto mb-4 md:mb-6">
+      {/* Logo e botões no cabeçalho */}
+      <div className="w-full max-w-7xl mx-auto mb-4 md:mb-6 flex items-center justify-between">
         <img src={logo} alt="Urban Edge Logo" className="h-12 sm:h-16 md:h-20 w-auto" />
+        <div className="flex gap-2">
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => navigate('/admin')}
+              className="rounded-full"
+              title="Área de Administração"
+            >
+              <Settings className="h-5 w-5" />
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => signOut()}
+            className="rounded-full"
+            title="Sair"
+          >
+            <LogOut className="h-5 w-5" />
+          </Button>
+        </div>
       </div>
       
       <div className="flex-1 flex items-center justify-center">
@@ -72,20 +96,14 @@ const Index = () => {
             ) : (
               <div className="text-center space-y-4">
                 <p className="text-muted-foreground">Sem colaboradores registados</p>
-                <Button onClick={() => navigate('/admin')}>
-                  <Settings className="mr-2 h-5 w-5" />
-                  Ir para Administração
-                </Button>
+                {isAdmin && (
+                  <Button onClick={() => navigate('/admin')}>
+                    <Settings className="mr-2 h-5 w-5" />
+                    Ir para Administração
+                  </Button>
+                )}
               </div>
             )}
-            <Button
-              variant="outline"
-              onClick={() => navigate('/admin')}
-              className="mt-8"
-            >
-              <Settings className="mr-2 h-4 w-4" />
-              Área de Administração
-            </Button>
           </div>
         )}
 
