@@ -63,56 +63,52 @@ export const WorksManager = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.id.trim() || !formData.name.trim()) {
+    if (!formData.name.trim()) {
       toast({
         title: 'Erro',
-        description: 'Por favor, preencha todos os campos obrigatórios.',
+        description: 'Por favor, preencha o descritivo da obra.',
         variant: 'destructive',
       });
       return;
     }
 
-    const updatedWorks = [...works];
-
-    if (editingWork) {
-      // Check if ID changed and if new ID already exists
-      if (formData.id !== editingWork.id && updatedWorks.some(w => w.id === formData.id)) {
-        toast({
-          title: 'Erro',
-          description: 'Já existe uma obra com este ID.',
-          variant: 'destructive',
-        });
-        return;
-      }
-      
-      const index = updatedWorks.findIndex(w => w.id === editingWork.id);
-      if (index !== -1) {
-        updatedWorks[index] = {
-          id: formData.id,
-          name: formData.name,
-          customer: formData.customer,
-        };
-      }
-    } else {
-      if (updatedWorks.some(w => w.id === formData.id)) {
-        toast({
-          title: 'Erro',
-          description: 'Já existe uma obra com este ID.',
-          variant: 'destructive',
-        });
-        return;
-      }
-
-      updatedWorks.push({
-        id: formData.id,
-        name: formData.name,
-        customer: formData.customer,
-      });
-    }
-
     try {
-      await saveWorks(updatedWorks);
-      setWorks(updatedWorks);
+      if (editingWork) {
+        // Update existing work
+        const { error } = await supabase
+          .from('works')
+          .update({
+            name: formData.name,
+            customer: formData.customer,
+          })
+          .eq('id', editingWork.id);
+
+        if (error) throw error;
+
+        // Update local state
+        const updatedWorks = works.map(w => 
+          w.id === editingWork.id 
+            ? { ...w, name: formData.name, customer: formData.customer }
+            : w
+        );
+        setWorks(updatedWorks);
+      } else {
+        // Insert new work - let Supabase generate the UUID
+        const { data, error } = await supabase
+          .from('works')
+          .insert({
+            name: formData.name,
+            customer: formData.customer,
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        // Add to local state
+        setWorks([...works, data]);
+      }
+
       handleCloseDialog();
 
       toast({
@@ -173,7 +169,6 @@ export const WorksManager = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID Obra</TableHead>
                 <TableHead>Descritivo</TableHead>
                 <TableHead>Cliente</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
@@ -182,15 +177,14 @@ export const WorksManager = () => {
             <TableBody>
               {works.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  <TableCell colSpan={3} className="text-center text-muted-foreground">
                     Nenhuma obra registada
                   </TableCell>
                 </TableRow>
               ) : (
                 works.map((work) => (
                   <TableRow key={work.id}>
-                    <TableCell className="font-medium">{work.id}</TableCell>
-                    <TableCell>{work.name}</TableCell>
+                    <TableCell className="font-medium">{work.name}</TableCell>
                     <TableCell>{work.customer}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
@@ -230,16 +224,6 @@ export const WorksManager = () => {
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="workId">ID Obra *</Label>
-              <Input
-                id="workId"
-                value={formData.id}
-                onChange={(e) => setFormData({ ...formData, id: e.target.value })}
-                placeholder="Ex: 001"
-              />
-            </div>
-
             <div className="space-y-2">
               <Label htmlFor="description">Descritivo *</Label>
               <Input
