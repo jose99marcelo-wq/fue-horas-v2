@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Work } from '@/types';
 import { getWorks, saveWorks } from '@/utils/storage';
+import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
 export const WorksManager = () => {
@@ -109,26 +110,47 @@ export const WorksManager = () => {
       });
     }
 
-    await saveWorks(updatedWorks);
-    setWorks(updatedWorks);
-    handleCloseDialog();
+    try {
+      await saveWorks(updatedWorks);
+      setWorks(updatedWorks);
+      handleCloseDialog();
 
-    toast({
-      title: 'Sucesso',
-      description: editingWork ? 'Obra atualizada com sucesso!' : 'Obra adicionada com sucesso!',
-    });
+      toast({
+        title: 'Sucesso',
+        description: editingWork ? 'Obra atualizada com sucesso!' : 'Obra adicionada com sucesso!',
+      });
+    } catch (error) {
+      console.error('Error saving work:', error);
+      toast({
+        title: 'Erro',
+        description: 'Erro ao gravar obra. Verifique os dados e tente novamente.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleDelete = async (workId: string) => {
     if (confirm('Tem a certeza que deseja eliminar esta obra?')) {
-      const updatedWorks = works.filter(w => w.id !== workId);
-      await saveWorks(updatedWorks);
-      setWorks(updatedWorks);
+      try {
+        // Delete from database
+        const { error } = await supabase.from('works').delete().eq('id', workId);
+        if (error) throw error;
+        
+        const updatedWorks = works.filter(w => w.id !== workId);
+        setWorks(updatedWorks);
 
-      toast({
-        title: 'Sucesso',
-        description: 'Obra eliminada com sucesso!',
-      });
+        toast({
+          title: 'Sucesso',
+          description: 'Obra eliminada com sucesso!',
+        });
+      } catch (error) {
+        console.error('Error deleting work:', error);
+        toast({
+          title: 'Erro',
+          description: 'Erro ao eliminar obra.',
+          variant: 'destructive',
+        });
+      }
     }
   };
 

@@ -98,20 +98,20 @@ export const getWorks = async (): Promise<Work[]> => {
 };
 
 export const saveWorks = async (works: Work[]) => {
-  // Delete all existing works
-  await supabase.from('works').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-  
-  // Insert new works
+  // Use upsert to update or insert works
   const { error } = await supabase
     .from('works')
-    .insert(works.map(work => ({
+    .upsert(works.map(work => ({
       id: work.id,
       name: work.name,
       customer: work.customer
-    })));
+    })), {
+      onConflict: 'id'
+    });
   
   if (error) {
     console.error('Error saving works:', error);
+    throw error;
   }
 };
 
