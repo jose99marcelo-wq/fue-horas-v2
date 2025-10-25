@@ -4,9 +4,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { getCompletedSessions, getWorks } from '@/utils/storage';
 import { CompletedSession, Work } from '@/types';
-import { format, startOfWeek, addDays, isSameDay, parseISO } from 'date-fns';
+import { format, startOfWeek, addDays, isSameDay, parseISO, endOfWeek, isWithinInterval } from 'date-fns';
 import { pt } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar, Clock } from 'lucide-react';
 
 interface EmployeeWeeklyScheduleProps {
   employeeId: string;
@@ -17,6 +17,7 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
   const [selectedWeek, setSelectedWeek] = useState<Date>(new Date());
   const [gridData, setGridData] = useState<Record<string, string | null>>({});
   const [works, setWorks] = useState<Work[]>([]);
+  const [workHoursSummary, setWorkHoursSummary] = useState<{ workCode: string; workName: string; totalHours: number }[]>([]);
 
   useEffect(() => {
     loadWorks();
@@ -24,6 +25,7 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
 
   useEffect(() => {
     loadGridData();
+    loadWorkHoursSummary();
   }, [employeeId, selectedWeek]);
 
   const loadWorks = async () => {
@@ -86,6 +88,39 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
       }
     }
     setGridData(data);
+  };
+
+  const loadWorkHoursSummary = async () => {
+    const allSessions = await getCompletedSessions();
+    const weekStart = getWeekStart(selectedWeek);
+    const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+    
+    const weekSessions = allSessions.filter((session) => {
+      if (session.employeeId !== employeeId) return false;
+      const sessionDate = parseISO(session.date);
+      return isWithinInterval(sessionDate, { start: weekStart, end: weekEnd });
+    });
+
+    const workSummary = new Map<string, { workCode: string; workName: string; totalHours: number }>();
+
+    weekSessions.forEach(session => {
+      const work = works.find(w => w.id === session.workId);
+      const workCode = work?.code || session.workId;
+      const existing = workSummary.get(session.workId);
+      const hours = session.totalDuration / 3600000;
+
+      if (existing) {
+        existing.totalHours += hours;
+      } else {
+        workSummary.set(session.workId, {
+          workCode,
+          workName: session.workName,
+          totalHours: hours
+        });
+      }
+    });
+
+    setWorkHoursSummary(Array.from(workSummary.values()).sort((a, b) => b.totalHours - a.totalHours));
   };
 
   const goToPreviousWeek = () => {
@@ -180,6 +215,48 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
             Esta tabela mostra automaticamente o código da obra executada em cada período de tempo durante a semana.
           </p>
         </div>
+
+        {workHoursSummary.length > 0 && (
+          <div className="border rounded-lg overflow-auto">
+            <div className="p-3 md:p-4 border-b bg-muted/50">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <h4 className="font-semibold text-sm md:text-base">Resumo Semanal</h4>
+              </div>
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">
+                Somatório de horas por obra
+              </p>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs md:text-sm">Código</TableHead>
+                  <TableHead className="text-xs md:text-sm">Obra</TableHead>
+                  <TableHead className="text-right text-xs md:text-sm">Total Horas</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {workHoursSummary.map((work, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="font-semibold text-xs md:text-sm text-primary">
+                      {work.workCode}
+                    </TableCell>
+                    <TableCell className="text-xs md:text-sm">{work.workName}</TableCell>
+                    <TableCell className="text-right font-semibold text-xs md:text-sm">
+                      {work.totalHours.toFixed(2)}h
+                    </TableCell>
+                  </TableRow>
+                ))}
+                <TableRow className="bg-muted/50 font-bold">
+                  <TableCell colSpan={2} className="text-xs md:text-sm">Total Geral</TableCell>
+                  <TableCell className="text-right text-xs md:text-sm">
+                    {workHoursSummary.reduce((acc, work) => acc + work.totalHours, 0).toFixed(2)}h
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
+        )}
       </div>
     </Card>
   );
