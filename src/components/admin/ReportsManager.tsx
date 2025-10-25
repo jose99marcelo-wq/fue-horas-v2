@@ -10,12 +10,14 @@ import { Download, Calendar, FileText, Grid3x3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format, startOfWeek, endOfWeek, isWithinInterval, parseISO, addDays, isSameDay } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 export const ReportsManager = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedEmployee, setSelectedEmployee] = useState<string>('all');
   const [selectedWeek, setSelectedWeek] = useState<Date>(new Date());
-  const [viewMode, setViewMode] = useState<'csv' | 'grid'>('csv');
+  const [viewMode, setViewMode] = useState<'pdf' | 'grid'>('pdf');
 
   useEffect(() => {
     const loadData = async () => {
@@ -39,7 +41,16 @@ export const ReportsManager = () => {
     });
   };
 
-  const generateCSV = (sessions: CompletedSession[], employeeName?: string) => {
+  const formatDurationForPDF = (milliseconds: number) => {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    return `${String(hours).padStart(2, '0')}h:${String(minutes).padStart(2, '0')}min:${String(seconds).padStart(2, '0')}s`;
+  };
+
+  const generatePDF = (sessions: CompletedSession[], employeeName?: string) => {
     if (sessions.length === 0) {
       toast.error('Sem dados para exportar neste período');
       return;
@@ -48,41 +59,95 @@ export const ReportsManager = () => {
     const { start, end } = getWeekRange(selectedWeek);
     const weekRange = `${format(start, 'dd/MM/yyyy', { locale: pt })} - ${format(end, 'dd/MM/yyyy', { locale: pt })}`;
 
-    const headers = ['Data', 'Colaborador', 'Obra', 'Horas'];
-    const rows = sessions.map((session) => {
-      const hours = (session.totalDuration / 3600000).toFixed(2);
-      return [
-        format(parseISO(session.date), 'dd/MM/yyyy', { locale: pt }),
-        session.employeeName,
-        session.workName,
-        hours,
-      ];
+    const doc = new jsPDF();
+
+    // Title
+    doc.setFontSize(18);
+    doc.text('Relatório Semanal', 14, 20);
+    
+    doc.setFontSize(12);
+    doc.text(weekRange, 14, 28);
+    
+    if (employeeName) {
+      doc.text(`Colaborador: ${employeeName}`, 14, 36);
+    }
+
+    // Group sessions by work
+    const workSummary = new Map<string, { workCode: string; workName: string; totalMilliseconds: number; sessions: CompletedSession[] }>();
+    
+    sessions.forEach(session => {
+      const workCode = session.workCode || session.workId;
+      const existing = workSummary.get(session.workId);
+      
+      if (existing) {
+        existing.totalMilliseconds += session.totalDuration;
+        existing.sessions.push(session);
+      } else {
+        workSummary.set(session.workId, {
+          workCode,
+          workName: session.workName,
+          totalMilliseconds: session.totalDuration,
+          sessions: [session]
+        });
+      }
     });
 
-    const csvContent = [
-      [`Relatório Semanal - ${weekRange}`],
-      employeeName ? [`Colaborador: ${employeeName}`] : [],
-      [],
-      headers,
-      ...rows,
-      [],
-      ['Total de Horas:', '', '', sessions.reduce((acc, s) => acc + s.totalDuration / 3600000, 0).toFixed(2)],
-    ]
-      .filter((row) => row.length > 0)
-      .map((row) => row.join(','))
-      .join('\n');
+    // Detailed sessions table
+    const tableData = sessions.map((session) => [
+      format(parseISO(session.date), 'dd/MM/yyyy', { locale: pt }),
+      session.employeeName,
+      session.workCode || session.workId,
+      session.workName,
+      formatDurationForPDF(session.totalDuration)
+    ]);
 
-    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+    autoTable(doc, {
+      startY: employeeName ? 42 : 34,
+      head: [['Data', 'Colaborador', 'Código', 'Obra', 'Tempo']],
+      body: tableData,
+      theme: 'grid',
+      styles: { fontSize: 9, cellPadding: 2 },
+      headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: 'bold' }
+    });
+
+    // Work summary table
+    const summaryData = Array.from(workSummary.values()).map(work => [
+      work.workCode,
+      work.workName,
+      formatDurationForPDF(work.totalMilliseconds)
+    ]);
+
+    const finalY = (doc as any).lastAutoTable.finalY || 42;
+
+    doc.setFontSize(14);
+    doc.text('Resumo por Obra', 14, finalY + 10);
+
+    autoTable(doc, {
+      startY: finalY + 15,
+      head: [['Código Obra', 'Nome da Obra', 'Total de Horas']],
+      body: summaryData,
+      theme: 'grid',
+      styles: { fontSize: 9, cellPadding: 2 },
+      headStyles: { fillColor: [52, 152, 219], textColor: 255, fontStyle: 'bold' }
+    });
+
+    // Total row
+    const totalMilliseconds = Array.from(workSummary.values()).reduce((acc, work) => acc + work.totalMilliseconds, 0);
+    
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY,
+      body: [['Total Geral', '', formatDurationForPDF(totalMilliseconds)]],
+      theme: 'grid',
+      styles: { fontSize: 10, cellPadding: 2, fontStyle: 'bold' },
+      columnStyles: { 0: { fillColor: [236, 240, 241] } }
+    });
+
     const filename = employeeName
-      ? `relatorio_${employeeName.replace(/\s+/g, '_')}_${format(start, 'yyyy-MM-dd')}.csv`
-      : `relatorio_geral_${format(start, 'yyyy-MM-dd')}.csv`;
+      ? `relatorio_${employeeName.replace(/\s+/g, '_')}_${format(start, 'yyyy-MM-dd')}.pdf`
+      : `relatorio_geral_${format(start, 'yyyy-MM-dd')}.pdf`;
 
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    link.click();
-
-    toast.success('Relatório exportado com sucesso');
+    doc.save(filename);
+    toast.success('Relatório PDF exportado com sucesso');
   };
 
   const handleExport = async () => {
@@ -90,11 +155,11 @@ export const ReportsManager = () => {
     const weekSessions = filterSessionsByWeek(allSessions, selectedWeek);
 
     if (selectedEmployee === 'all') {
-      generateCSV(weekSessions);
+      generatePDF(weekSessions);
     } else {
       const employee = employees.find((e) => e.id === selectedEmployee);
       const employeeSessions = weekSessions.filter((s) => s.employeeId === selectedEmployee);
-      generateCSV(employeeSessions, employee?.name);
+      generatePDF(employeeSessions, employee?.name);
     }
   };
 
@@ -105,11 +170,11 @@ export const ReportsManager = () => {
     employees.forEach((employee) => {
       const employeeSessions = weekSessions.filter((s) => s.employeeId === employee.id);
       if (employeeSessions.length > 0) {
-        generateCSV(employeeSessions, employee.name);
+        generatePDF(employeeSessions, employee.name);
       }
     });
 
-    toast.success(`Exportados ${employees.length} relatórios`);
+    toast.success(`Exportados ${employees.length} relatórios em PDF`);
   };
 
   // Generate time slots from 7:30 to 19:30
@@ -227,13 +292,13 @@ export const ReportsManager = () => {
         {/* View Mode Toggle */}
         <div className="flex flex-col sm:flex-row gap-2">
           <Button
-            variant={viewMode === 'csv' ? 'default' : 'outline'}
-            onClick={() => setViewMode('csv')}
+            variant={viewMode === 'pdf' ? 'default' : 'outline'}
+            onClick={() => setViewMode('pdf')}
             className="flex-1 sm:flex-none"
           >
             <FileText className="mr-2 h-4 w-4" />
-            <span className="hidden sm:inline">Exportar CSV</span>
-            <span className="sm:hidden">CSV</span>
+            <span className="hidden sm:inline">Exportar PDF</span>
+            <span className="sm:hidden">PDF</span>
           </Button>
           <Button
             variant={viewMode === 'grid' ? 'default' : 'outline'}
@@ -298,8 +363,8 @@ export const ReportsManager = () => {
           </div>
         </div>
 
-        {/* CSV Export View */}
-        {viewMode === 'csv' && (
+        {/* PDF Export View */}
+        {viewMode === 'pdf' && (
           <>
             <div className="flex gap-4">
               <Button onClick={handleExport} className="flex-1">
@@ -313,12 +378,12 @@ export const ReportsManager = () => {
             </div>
 
             <div className="bg-muted p-4 rounded-lg">
-              <h3 className="font-semibold mb-2">Informações do Relatório CSV</h3>
+              <h3 className="font-semibold mb-2">Informações do Relatório PDF</h3>
               <ul className="text-sm text-muted-foreground space-y-1">
-                <li>• Data e hora de cada registo</li>
-                <li>• Colaborador e obra associada</li>
-                <li>• Total de horas trabalhadas</li>
-                <li>• Breakdown diário por projeto</li>
+                <li>• Tabela detalhada de todas as sessões</li>
+                <li>• Código e nome da obra de cada registo</li>
+                <li>• Resumo consolidado por obra</li>
+                <li>• Total geral de horas no formato 00h:00min:00s</li>
               </ul>
             </div>
           </>
