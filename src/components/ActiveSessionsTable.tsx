@@ -1,23 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card } from '@/components/ui/card';
-import { TimeSession } from '@/types';
-import { getActiveSessions } from '@/utils/storage';
+import { TimeSession, Employee } from '@/types';
+import { getActiveSessions, getEmployees } from '@/utils/storage';
 import { Clock } from 'lucide-react';
 import { EmployeeAvatar } from '@/components/EmployeeAvatar';
 import { supabase } from '@/integrations/supabase/client';
 
 export const ActiveSessionsTable = () => {
   const [sessions, setSessions] = useState<TimeSession[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    const loadSessions = async () => {
+    const loadData = async () => {
       const activeSessions = await getActiveSessions();
+      const loadedEmployees = await getEmployees();
       setSessions(activeSessions);
+      setEmployees(loadedEmployees);
     };
 
-    loadSessions();
+    loadData();
 
     // Real-time updates from Supabase
     const channel = supabase
@@ -30,7 +33,7 @@ export const ActiveSessionsTable = () => {
           table: 'active_sessions',
         },
         () => {
-          loadSessions();
+          loadData();
         }
       )
       .subscribe();
@@ -86,14 +89,18 @@ export const ActiveSessionsTable = () => {
           <TableBody>
             {sessions.map((session) => {
               const elapsed = getElapsedTime(session);
+              const employee = employees.find((e) => e.id === session.employeeId);
 
               return (
                 <TableRow key={session.employeeId} className="hover:bg-muted/30">
                   <TableCell>
                     <div className="flex items-center gap-2 md:gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-base md:text-lg">
-                        👤
-                      </div>
+                      {employee && <EmployeeAvatar employee={employee} size="sm" />}
+                      {!employee && (
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-base md:text-lg">
+                          👤
+                        </div>
+                      )}
                       <span className="font-medium text-sm md:text-base">{session.employeeName}</span>
                     </div>
                   </TableCell>
