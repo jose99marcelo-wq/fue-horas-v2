@@ -61,7 +61,7 @@ export type Database = {
           {
             foreignKeyName: "active_sessions_employee_id_fkey"
             columns: ["employee_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "employees"
             referencedColumns: ["id"]
           },
