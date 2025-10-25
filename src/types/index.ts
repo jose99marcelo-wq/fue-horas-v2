@@ -15,7 +15,10 @@ export interface Work {
 
 export interface TimeSession {
   employeeId: string;
+  employeeName: string;
   workId: string;
+  workName: string;
+  workCode?: string;
   startTime: number;
   pausedTime: number;
   totalPausedDuration: number;

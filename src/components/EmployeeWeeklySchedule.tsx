@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { getCompletedSessions, getWorks } from '@/utils/storage';
-import { CompletedSession, Work } from '@/types';
+import { getCompletedSessions, getWorks, getActiveSessions } from '@/utils/storage';
+import { CompletedSession, Work, TimeSession } from '@/types';
 import { format, startOfWeek, addDays, isSameDay, parseISO, endOfWeek, isWithinInterval } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Calendar, Clock } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface EmployeeWeeklyScheduleProps {
   employeeId: string;
@@ -18,15 +19,49 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
   const [gridData, setGridData] = useState<Record<string, string | null>>({});
   const [works, setWorks] = useState<Work[]>([]);
   const [workHoursSummary, setWorkHoursSummary] = useState<{ workCode: string; workName: string; totalHours: number }[]>([]);
+  const [activeSessions, setActiveSessions] = useState<TimeSession[]>([]);
+  const [completedSessions, setCompletedSessions] = useState<CompletedSession[]>([]);
 
   useEffect(() => {
     loadWorks();
   }, []);
 
   useEffect(() => {
-    loadGridData();
-    loadWorkHoursSummary();
+    loadData();
+    
+    // Subscribe to real-time updates
+    const activeChannel = supabase
+      .channel('active_sessions_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'active_sessions' }, () => {
+        loadData();
+      })
+      .subscribe();
+
+    const completedChannel = supabase
+      .channel('completed_sessions_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'completed_sessions' }, () => {
+        loadData();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(activeChannel);
+      supabase.removeChannel(completedChannel);
+    };
   }, [employeeId, selectedWeek]);
+
+  const loadData = async () => {
+    const [active, completed] = await Promise.all([
+      getActiveSessions(),
+      getCompletedSessions()
+    ]);
+    
+    setActiveSessions(active.filter(s => s.employeeId === employeeId));
+    setCompletedSessions(completed.filter(s => s.employeeId === employeeId));
+    
+    await loadGridData(active.filter(s => s.employeeId === employeeId), completed.filter(s => s.employeeId === employeeId));
+    await loadWorkHoursSummary(active.filter(s => s.employeeId === employeeId), completed.filter(s => s.employeeId === employeeId));
+  };
 
   const loadWorks = async () => {
     const loadedWorks = await getWorks();
@@ -56,11 +91,31 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
-  const getWorkCodeForSlot = async (day: Date, slotStart: number, slotEnd: number) => {
-    const allSessions = await getCompletedSessions();
-    const employeeSessions = allSessions.filter(s => s.employeeId === employeeId);
+  const getWorkCodeForSlot = (day: Date, slotStart: number, slotEnd: number, active: TimeSession[], completed: CompletedSession[]) => {
+    const now = new Date();
+    const isToday = isSameDay(day, now);
 
-    for (const session of employeeSessions) {
+    // Check active sessions first (for real-time updates)
+    for (const session of active) {
+      if (session.status === 'stopped') continue;
+      
+      const sessionDate = new Date(session.startTime);
+      if (!isSameDay(sessionDate, day)) continue;
+
+      const sessionStartMinutes = sessionDate.getHours() * 60 + sessionDate.getMinutes();
+      
+      // For active sessions, end time is now if running
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      const sessionEndMinutes = isToday && session.status === 'running' ? currentMinutes : 24 * 60;
+
+      // Check if session overlaps with this time slot
+      if (sessionStartMinutes < slotEnd && sessionEndMinutes > slotStart) {
+        return session.workCode || null;
+      }
+    }
+
+    // Then check completed sessions
+    for (const session of completed) {
       const sessionDate = parseISO(session.date);
       if (!isSameDay(sessionDate, day)) continue;
 
@@ -78,34 +133,61 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
     return null;
   };
 
-  const loadGridData = async () => {
+  const loadGridData = async (active: TimeSession[], completed: CompletedSession[]) => {
     const data: Record<string, string | null> = {};
     for (const slot of timeSlots) {
       for (let i = 0; i < weekDays.length; i++) {
         const key = `${i}-${slot.startMinutes}`;
-        data[key] = await getWorkCodeForSlot(weekDays[i], slot.startMinutes, slot.endMinutes);
+        data[key] = getWorkCodeForSlot(weekDays[i], slot.startMinutes, slot.endMinutes, active, completed);
       }
     }
     setGridData(data);
   };
 
-  const loadWorkHoursSummary = async () => {
-    const allSessions = await getCompletedSessions();
+  const loadWorkHoursSummary = async (active: TimeSession[], completed: CompletedSession[]) => {
     const weekStart = getWeekStart(selectedWeek);
     const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
     
-    const weekSessions = allSessions.filter((session) => {
-      if (session.employeeId !== employeeId) return false;
+    const weekSessions = completed.filter((session) => {
       const sessionDate = parseISO(session.date);
       return isWithinInterval(sessionDate, { start: weekStart, end: weekEnd });
     });
 
+    // Also include active sessions for the current week
+    const now = new Date();
+    const weekActiveSessions = active.filter(session => {
+      const sessionStart = new Date(session.startTime);
+      return isWithinInterval(sessionStart, { start: weekStart, end: weekEnd }) && session.status !== 'stopped';
+    });
+
     const workSummary = new Map<string, { workCode: string; workName: string; totalHours: number }>();
 
+    // Process completed sessions
     weekSessions.forEach(session => {
       const workCode = session.workCode || session.workId;
       const existing = workSummary.get(session.workId);
       const hours = session.totalDuration / 3600000;
+
+      if (existing) {
+        existing.totalHours += hours;
+      } else {
+        workSummary.set(session.workId, {
+          workCode,
+          workName: session.workName,
+          totalHours: hours
+        });
+      }
+    });
+
+    // Process active sessions
+    weekActiveSessions.forEach(session => {
+      const workCode = session.workCode || session.workId;
+      const existing = workSummary.get(session.workId);
+      
+      // Calculate current duration for active session
+      const endTime = session.status === 'running' ? now.getTime() : session.pausedTime;
+      const duration = endTime - session.startTime - session.totalPausedDuration;
+      const hours = duration / 3600000;
 
       if (existing) {
         existing.totalHours += hours;

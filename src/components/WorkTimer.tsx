@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Work, TimeSession } from '@/types';
 import { ArrowLeft, Play, Pause, Square } from 'lucide-react';
 import { toast } from 'sonner';
-import { saveCompletedSession } from '@/utils/storage';
+import { saveCompletedSession, getActiveSessionByEmployee, saveActiveSession, deleteActiveSession } from '@/utils/storage';
 import { format } from 'date-fns';
 import { EmployeeWeeklySchedule } from '@/components/EmployeeWeeklySchedule';
 
@@ -16,23 +16,20 @@ interface WorkTimerProps {
   onBack: () => void;
 }
 
-const STORAGE_KEY = 'urbanedge_sessions';
-
 export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimerProps) => {
   const [selectedWork, setSelectedWork] = useState<string>('');
   const [session, setSession] = useState<TimeSession | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
 
   useEffect(() => {
-    const savedSessions = localStorage.getItem(STORAGE_KEY);
-    if (savedSessions) {
-      const sessions: TimeSession[] = JSON.parse(savedSessions);
-      const existingSession = sessions.find((s) => s.employeeId === employeeId && s.status !== 'stopped');
-      if (existingSession) {
-        setSession(existingSession);
-        setSelectedWork(existingSession.workId);
+    const loadActiveSession = async () => {
+      const activeSession = await getActiveSessionByEmployee(employeeId);
+      if (activeSession) {
+        setSession(activeSession);
+        setSelectedWork(activeSession.workId);
       }
-    }
+    };
+    loadActiveSession();
   }, [employeeId]);
 
   useEffect(() => {
@@ -52,52 +49,52 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
     return () => clearInterval(interval);
   }, [session]);
 
-  const saveSession = (newSession: TimeSession | null) => {
-    const savedSessions = localStorage.getItem(STORAGE_KEY);
-    let sessions: TimeSession[] = savedSessions ? JSON.parse(savedSessions) : [];
-
-    sessions = sessions.filter((s) => s.employeeId !== employeeId || s.status === 'stopped');
-
+  const updateSession = async (newSession: TimeSession | null) => {
     if (newSession) {
-      sessions.push(newSession);
+      await saveActiveSession(newSession);
+    } else {
+      await deleteActiveSession(employeeId);
     }
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
     setSession(newSession);
   };
 
-  const handleStart = () => {
+  const handleStart = async () => {
     if (!selectedWork) {
       toast.error('Selecione uma obra');
       return;
     }
 
+    const selectedWorkData = works.find((w) => w.id === selectedWork);
+    
     const newSession: TimeSession = {
       employeeId,
+      employeeName,
       workId: selectedWork,
+      workName: selectedWorkData?.name || 'Desconhecida',
+      workCode: selectedWorkData?.code,
       startTime: Date.now(),
       pausedTime: 0,
       totalPausedDuration: 0,
       status: 'running',
     };
 
-    saveSession(newSession);
+    await updateSession(newSession);
     toast.success('Tempo iniciado');
   };
 
-  const handlePause = () => {
+  const handlePause = async () => {
     if (session) {
       const newSession = {
         ...session,
         pausedTime: Date.now(),
         status: 'paused' as const,
       };
-      saveSession(newSession);
+      await updateSession(newSession);
       toast.info('Tempo pausado');
     }
   };
 
-  const handleResume = () => {
+  const handleResume = async () => {
     if (session) {
       const pauseDuration = Date.now() - session.pausedTime;
       const newSession = {
@@ -105,7 +102,7 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
         totalPausedDuration: session.totalPausedDuration + pauseDuration,
         status: 'running' as const,
       };
-      saveSession(newSession);
+      await updateSession(newSession);
       toast.success('Tempo retomado');
     }
   };
@@ -117,23 +114,21 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
 
       const hours = Math.floor(finalTime / 3600000);
       const minutes = Math.floor((finalTime % 3600000) / 60000);
-
-      const selectedWorkData = works.find((w) => w.id === session.workId);
       
       // Save completed session
       await saveCompletedSession({
         employeeId: session.employeeId,
-        employeeName: employeeName,
+        employeeName: session.employeeName,
         workId: session.workId,
-        workName: selectedWorkData?.name || 'Desconhecida',
-        workCode: selectedWorkData?.code,
+        workName: session.workName,
+        workCode: session.workCode,
         startTime: session.startTime,
         endTime: endTime,
         totalDuration: finalTime,
         date: format(new Date(), 'yyyy-MM-dd'),
       });
 
-      saveSession(null);
+      await updateSession(null);
       setElapsedTime(0);
       toast.success(`Tempo registado: ${hours}h ${minutes}m`);
     }

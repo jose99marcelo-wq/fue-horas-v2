@@ -1,4 +1,4 @@
-import { Employee, Work, CompletedSession, AdminConfig } from '@/types';
+import { Employee, Work, CompletedSession, AdminConfig, TimeSession } from '@/types';
 import { supabase } from '@/integrations/supabase/client';
 
 // Employees
@@ -112,6 +112,94 @@ export const saveWorks = async (works: Work[]) => {
   
   if (error) {
     console.error('Error saving works:', error);
+    throw error;
+  }
+};
+
+// Active Sessions
+export const getActiveSessions = async (): Promise<TimeSession[]> => {
+  const { data, error } = await supabase
+    .from('active_sessions')
+    .select('*')
+    .neq('status', 'stopped');
+  
+  if (error) {
+    console.error('Error fetching active sessions:', error);
+    return [];
+  }
+  
+  return (data || []).map(d => ({
+    employeeId: d.employee_id,
+    employeeName: d.employee_name,
+    workId: d.work_id,
+    workName: d.work_name,
+    workCode: d.work_code,
+    startTime: d.start_time,
+    pausedTime: d.paused_time,
+    totalPausedDuration: d.total_paused_duration,
+    status: d.status as 'running' | 'paused' | 'stopped'
+  }));
+};
+
+export const getActiveSessionByEmployee = async (employeeId: string): Promise<TimeSession | null> => {
+  const { data, error } = await supabase
+    .from('active_sessions')
+    .select('*')
+    .eq('employee_id', employeeId)
+    .neq('status', 'stopped')
+    .maybeSingle();
+  
+  if (error) {
+    console.error('Error fetching active session:', error);
+    return null;
+  }
+  
+  if (!data) return null;
+  
+  return {
+    employeeId: data.employee_id,
+    employeeName: data.employee_name,
+    workId: data.work_id,
+    workName: data.work_name,
+    workCode: data.work_code,
+    startTime: data.start_time,
+    pausedTime: data.paused_time,
+    totalPausedDuration: data.total_paused_duration,
+    status: data.status as 'running' | 'paused' | 'stopped'
+  };
+};
+
+export const saveActiveSession = async (session: TimeSession) => {
+  const { error } = await supabase
+    .from('active_sessions')
+    .upsert({
+      employee_id: session.employeeId,
+      employee_name: session.employeeName,
+      work_id: session.workId,
+      work_name: session.workName,
+      work_code: session.workCode,
+      start_time: session.startTime,
+      paused_time: session.pausedTime,
+      total_paused_duration: session.totalPausedDuration,
+      status: session.status
+    }, {
+      onConflict: 'employee_id'
+    });
+  
+  if (error) {
+    console.error('Error saving active session:', error);
+    throw error;
+  }
+};
+
+export const deleteActiveSession = async (employeeId: string) => {
+  const { error } = await supabase
+    .from('active_sessions')
+    .delete()
+    .eq('employee_id', employeeId);
+  
+  if (error) {
+    console.error('Error deleting active session:', error);
     throw error;
   }
 };

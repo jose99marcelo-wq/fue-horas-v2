@@ -18,35 +18,44 @@ export type Database = {
         Row: {
           created_at: string | null
           employee_id: string
+          employee_name: string | null
           id: string
           paused_time: number | null
           start_time: number
           status: string
           total_paused_duration: number | null
           updated_at: string | null
+          work_code: string | null
           work_id: string
+          work_name: string | null
         }
         Insert: {
           created_at?: string | null
           employee_id: string
+          employee_name?: string | null
           id?: string
           paused_time?: number | null
           start_time: number
           status: string
           total_paused_duration?: number | null
           updated_at?: string | null
+          work_code?: string | null
           work_id: string
+          work_name?: string | null
         }
         Update: {
           created_at?: string | null
           employee_id?: string
+          employee_name?: string | null
           id?: string
           paused_time?: number | null
           start_time?: number
           status?: string
           total_paused_duration?: number | null
           updated_at?: string | null
+          work_code?: string | null
           work_id?: string
+          work_name?: string | null
         }
         Relationships: [
           {
