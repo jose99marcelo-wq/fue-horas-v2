@@ -7,6 +7,7 @@ import { ArrowLeft, Play, Pause, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { saveCompletedSession } from '@/utils/storage';
 import { format } from 'date-fns';
+import { EmployeeWeeklySchedule } from '@/components/EmployeeWeeklySchedule';
 
 interface WorkTimerProps {
   employeeId: string;
@@ -148,13 +149,14 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
   const selectedWorkData = works.find((w) => w.id === selectedWork);
 
   return (
-    <div className="flex flex-col items-center gap-6 md:gap-8 w-full max-w-2xl">
+    <div className="flex flex-col items-center gap-6 md:gap-8 w-full max-w-7xl">
       <Button variant="ghost" onClick={onBack} className="self-start">
         <ArrowLeft className="mr-2 h-4 w-4 md:h-5 md:w-5" />
         Voltar
       </Button>
 
-      <Card className="p-4 sm:p-6 md:p-8 w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 w-full">
+        <Card className="p-4 sm:p-6 md:p-8 w-full">
         <h2 className="text-xl md:text-2xl font-bold mb-2 text-foreground">{employeeName}</h2>
         <p className="text-sm md:text-base text-muted-foreground mb-6 md:mb-8">Registo de horas</p>
 
@@ -236,6 +238,9 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
           </div>
         </div>
       </Card>
+
+      <EmployeeWeeklySchedule employeeId={employeeId} employeeName={employeeName} />
+      </div>
     </div>
   );
 };
