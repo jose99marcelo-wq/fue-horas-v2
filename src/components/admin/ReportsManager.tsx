@@ -128,8 +128,8 @@ export const ReportsManager = () => {
 
   const timeSlots = generateTimeSlots();
 
-  // Get work ID for a specific employee, day and time slot
-  const getWorkIdForSlot = async (employeeId: string, day: Date, slotStart: number, slotEnd: number) => {
+  // Get work code for a specific employee, day and time slot
+  const getWorkCodeForSlot = async (employeeId: string, day: Date, slotStart: number, slotEnd: number) => {
     const allSessions = await getCompletedSessions();
     const employeeSessions = allSessions.filter(s => s.employeeId === employeeId);
 
@@ -145,7 +145,7 @@ export const ReportsManager = () => {
 
       // Check if session overlaps with this time slot
       if (sessionStartMinutes < slotEnd && sessionEndMinutes > slotStart) {
-        return session.workId;
+        return session.workCode || session.workId;
       }
     }
     return null;
@@ -159,27 +159,28 @@ export const ReportsManager = () => {
     const weekSessions = filterSessionsByWeek(allSessions, selectedWeek);
     const employeeSessions = weekSessions.filter(s => s.employeeId === selectedEmployee);
 
-    const workSummary = new Map<string, { workId: string; workName: string; totalHours: number }>();
+    const workSummary = new Map<string, { workCode: string; workName: string; totalMilliseconds: number }>();
 
     employeeSessions.forEach(session => {
+      const workCode = session.workCode || session.workId;
       const existing = workSummary.get(session.workId);
-      const hours = session.totalDuration / 3600000; // Convert ms to hours
+      const duration = session.totalDuration;
 
       if (existing) {
-        existing.totalHours += hours;
+        existing.totalMilliseconds += duration;
       } else {
         workSummary.set(session.workId, {
-          workId: session.workId,
+          workCode,
           workName: session.workName,
-          totalHours: hours
+          totalMilliseconds: duration
         });
       }
     });
 
-    return Array.from(workSummary.values()).sort((a, b) => b.totalHours - a.totalHours);
+    return Array.from(workSummary.values()).sort((a, b) => b.totalMilliseconds - a.totalMilliseconds);
   };
 
-  const [workHoursSummary, setWorkHoursSummary] = useState<{ workId: string; workName: string; totalHours: number }[]>([]);
+  const [workHoursSummary, setWorkHoursSummary] = useState<{ workCode: string; workName: string; totalMilliseconds: number }[]>([]);
   const [gridData, setGridData] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
@@ -190,7 +191,7 @@ export const ReportsManager = () => {
         for (const slot of timeSlots) {
           for (let i = 0; i < weekDays.length; i++) {
             const key = `${i}-${slot.startMinutes}`;
-            data[key] = await getWorkIdForSlot(selectedEmployee, weekDays[i], slot.startMinutes, slot.endMinutes);
+            data[key] = await getWorkCodeForSlot(selectedEmployee, weekDays[i], slot.startMinutes, slot.endMinutes);
           }
         }
         setGridData(data);
@@ -208,6 +209,15 @@ export const ReportsManager = () => {
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     return addDays(start, i);
   });
+
+  const formatDuration = (milliseconds: number) => {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    return `${String(hours).padStart(2, '0')}h:${String(minutes).padStart(2, '0')}min:${String(seconds).padStart(2, '0')}s`;
+  };
 
   return (
     <Card className="p-4 md:p-6">
@@ -339,13 +349,13 @@ export const ReportsManager = () => {
                         {slot.start} - {slot.end}
                       </TableCell>
                       {weekDays.map((day, dayIndex) => {
-                        const workId = gridData[`${dayIndex}-${slot.startMinutes}`];
+                        const workCode = gridData[`${dayIndex}-${slot.startMinutes}`];
                         return (
                           <TableCell 
                             key={dayIndex} 
-                            className={`text-center ${workId ? 'bg-primary/10 font-medium' : 'text-muted-foreground'}`}
+                            className={`text-center ${workCode ? 'bg-primary/10 font-medium' : 'text-muted-foreground'}`}
                           >
-                            {workId || '-'}
+                            {workCode || '-'}
                           </TableCell>
                         );
                       })}
@@ -365,23 +375,23 @@ export const ReportsManager = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>ID Obra</TableHead>
+                      <TableHead>Código Obra</TableHead>
                       <TableHead>Nome da Obra</TableHead>
                       <TableHead className="text-right">Total de Horas</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {workHoursSummary.map((work) => (
-                      <TableRow key={work.workId}>
-                        <TableCell className="font-medium">{work.workId}</TableCell>
+                    {workHoursSummary.map((work, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">{work.workCode}</TableCell>
                         <TableCell>{work.workName}</TableCell>
-                        <TableCell className="text-right font-semibold">{work.totalHours.toFixed(2)}h</TableCell>
+                        <TableCell className="text-right font-semibold">{formatDuration(work.totalMilliseconds)}</TableCell>
                       </TableRow>
                     ))}
                     <TableRow className="bg-muted/50 font-bold">
                       <TableCell colSpan={2}>Total Geral</TableCell>
                       <TableCell className="text-right">
-                        {workHoursSummary.reduce((acc, work) => acc + work.totalHours, 0).toFixed(2)}h
+                        {formatDuration(workHoursSummary.reduce((acc, work) => acc + work.totalMilliseconds, 0))}
                       </TableCell>
                     </TableRow>
                   </TableBody>
