@@ -1,47 +1,49 @@
 import { useEffect, useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card } from '@/components/ui/card';
-import { TimeSession, Employee, Work } from '@/types';
-import { getEmployees, getWorks } from '@/utils/storage';
+import { TimeSession } from '@/types';
+import { getActiveSessions } from '@/utils/storage';
 import { Clock } from 'lucide-react';
 import { EmployeeAvatar } from '@/components/EmployeeAvatar';
-
-const STORAGE_KEY = 'urbanedge_sessions';
+import { supabase } from '@/integrations/supabase/client';
 
 export const ActiveSessionsTable = () => {
   const [sessions, setSessions] = useState<TimeSession[]>([]);
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [works, setWorks] = useState<Work[]>([]);
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    const loadSessions = () => {
-      const savedSessions = localStorage.getItem(STORAGE_KEY);
-      if (savedSessions) {
-        const allSessions: TimeSession[] = JSON.parse(savedSessions);
-        const activeSessions = allSessions.filter((s) => s.status !== 'stopped');
-        setSessions(activeSessions);
-      } else {
-        setSessions([]);
-      }
+    const loadSessions = async () => {
+      const activeSessions = await getActiveSessions();
+      setSessions(activeSessions);
     };
 
-    const loadData = async () => {
-      loadSessions();
-      const loadedEmployees = await getEmployees();
-      const loadedWorks = await getWorks();
-      setEmployees(loadedEmployees);
-      setWorks(loadedWorks);
-    };
+    loadSessions();
 
-    loadData();
+    // Real-time updates from Supabase
+    const channel = supabase
+      .channel('active_sessions_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'active_sessions',
+        },
+        () => {
+          loadSessions();
+        }
+      )
+      .subscribe();
 
+    // Update timer every second
     const interval = setInterval(() => {
-      loadData();
       setTick((t) => t + 1);
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(interval);
+    };
   }, []);
 
   const formatTime = (ms: number) => {
@@ -55,9 +57,10 @@ export const ActiveSessionsTable = () => {
     const now = Date.now();
     if (session.status === 'running') {
       return now - session.startTime - session.totalPausedDuration;
-    } else {
+    } else if (session.status === 'paused') {
       return session.pausedTime - session.startTime - session.totalPausedDuration;
     }
+    return 0;
   };
 
   if (sessions.length === 0) {
@@ -82,26 +85,24 @@ export const ActiveSessionsTable = () => {
           </TableHeader>
           <TableBody>
             {sessions.map((session) => {
-              const employee = employees.find((e) => e.id === session.employeeId);
-              const work = works.find((w) => w.id === session.workId);
               const elapsed = getElapsedTime(session);
 
               return (
-                <TableRow key={`${session.employeeId}-${session.workId}`} className="hover:bg-muted/30">
+                <TableRow key={session.employeeId} className="hover:bg-muted/30">
                   <TableCell>
                     <div className="flex items-center gap-2 md:gap-3">
-                      {employee && <EmployeeAvatar employee={employee} size="sm" />}
-                      {!employee && <div className="w-8 h-8 text-base md:text-lg">👤</div>}
-                      <span className="font-medium text-sm md:text-base">{employee?.name}</span>
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-base md:text-lg">
+                        👤
+                      </div>
+                      <span className="font-medium text-sm md:text-base">{session.employeeName}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div>
                       <div className="text-sm md:text-base">
-                        <span className="font-bold">{work?.code}</span>
-                        <span className="font-medium"> - {work?.name}</span>
+                        <span className="font-bold">{session.workCode}</span>
+                        <span className="font-medium"> - {session.workName}</span>
                       </div>
-                      <div className="text-xs md:text-sm text-muted-foreground">{work?.customer}</div>
                     </div>
                   </TableCell>
                   <TableCell className="text-center">
