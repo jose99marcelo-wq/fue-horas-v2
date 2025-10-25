@@ -126,6 +126,7 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
         employeeName: employeeName,
         workId: session.workId,
         workName: selectedWorkData?.name || 'Desconhecida',
+        workCode: selectedWorkData?.code,
         startTime: session.startTime,
         endTime: endTime,
         totalDuration: finalTime,

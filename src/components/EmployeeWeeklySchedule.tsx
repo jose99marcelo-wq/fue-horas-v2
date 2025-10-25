@@ -72,8 +72,7 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
 
       // Check if session overlaps with this time slot
       if (sessionStartMinutes < slotEnd && sessionEndMinutes > slotStart) {
-        const work = works.find(w => w.id === session.workId);
-        return work?.code || session.workId;
+        return session.workCode || null;
       }
     }
     return null;
@@ -104,8 +103,7 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
     const workSummary = new Map<string, { workCode: string; workName: string; totalHours: number }>();
 
     weekSessions.forEach(session => {
-      const work = works.find(w => w.id === session.workId);
-      const workCode = work?.code || session.workId;
+      const workCode = session.workCode || session.workId;
       const existing = workSummary.get(session.workId);
       const hours = session.totalDuration / 3600000;
 

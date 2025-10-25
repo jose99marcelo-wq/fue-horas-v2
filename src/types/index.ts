@@ -28,6 +28,7 @@ export interface CompletedSession {
   employeeName: string;
   workId: string;
   workName: string;
+  workCode?: string;
   startTime: number;
   endTime: number;
   totalDuration: number;

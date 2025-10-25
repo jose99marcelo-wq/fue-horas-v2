@@ -96,6 +96,7 @@ export type Database = {
           id: string
           start_time: number
           total_duration: number
+          work_code: string | null
           work_id: string
           work_name: string
         }
@@ -108,6 +109,7 @@ export type Database = {
           id?: string
           start_time: number
           total_duration: number
+          work_code?: string | null
           work_id: string
           work_name: string
         }
@@ -120,6 +122,7 @@ export type Database = {
           id?: string
           start_time?: number
           total_duration?: number
+          work_code?: string | null
           work_id?: string
           work_name?: string
         }
