@@ -250,6 +250,80 @@ export const saveCompletedSession = async (session: Omit<CompletedSession, 'id'>
   }
 };
 
+export const updateCompletedSession = async (session: CompletedSession) => {
+  const { error } = await supabase
+    .from('completed_sessions')
+    .update({
+      start_time: session.startTime,
+      end_time: session.endTime,
+      total_duration: session.totalDuration,
+      date: session.date
+    })
+    .eq('id', session.id);
+  
+  if (error) {
+    console.error('Error updating completed session:', error);
+    throw error;
+  }
+};
+
+export const deleteCompletedSession = async (sessionId: string) => {
+  const { error } = await supabase
+    .from('completed_sessions')
+    .delete()
+    .eq('id', sessionId);
+  
+  if (error) {
+    console.error('Error deleting completed session:', error);
+    throw error;
+  }
+};
+
+export const deleteAllEmployeeSessions = async (employeeId: string) => {
+  // Delete active sessions
+  await supabase
+    .from('active_sessions')
+    .delete()
+    .eq('employee_id', employeeId);
+  
+  // Delete completed sessions
+  const { error } = await supabase
+    .from('completed_sessions')
+    .delete()
+    .eq('employee_id', employeeId);
+  
+  if (error) {
+    console.error('Error deleting employee sessions:', error);
+    throw error;
+  }
+};
+
+export const getCompletedSessionsByEmployee = async (employeeId: string): Promise<CompletedSession[]> => {
+  const { data, error } = await supabase
+    .from('completed_sessions')
+    .select('*')
+    .eq('employee_id', employeeId)
+    .order('date', { ascending: false });
+  
+  if (error) {
+    console.error('Error fetching employee sessions:', error);
+    return [];
+  }
+  
+  return (data || []).map(d => ({
+    id: d.id,
+    employeeId: d.employee_id,
+    employeeName: d.employee_name,
+    workId: d.work_id,
+    workName: d.work_name,
+    workCode: d.work_code,
+    startTime: d.start_time,
+    endTime: d.end_time,
+    totalDuration: d.total_duration,
+    date: d.date
+  }));
+};
+
 // Admin Config
 export const getAdminConfig = async (): Promise<AdminConfig> => {
   const { data, error } = await supabase
