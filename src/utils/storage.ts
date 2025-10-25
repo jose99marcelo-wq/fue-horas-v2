@@ -141,11 +141,10 @@ export const getCompletedSessions = async (): Promise<CompletedSession[]> => {
   }));
 };
 
-export const saveCompletedSession = async (session: CompletedSession) => {
+export const saveCompletedSession = async (session: Omit<CompletedSession, 'id'>) => {
   const { error } = await supabase
     .from('completed_sessions')
     .insert({
-      id: session.id,
       employee_id: session.employeeId,
       employee_name: session.employeeName,
       work_id: session.workId,

@@ -122,7 +122,6 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
       
       // Save completed session
       await saveCompletedSession({
-        id: Date.now().toString(),
         employeeId: session.employeeId,
         employeeName: employeeName,
         workId: session.workId,
