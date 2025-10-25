@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Employee } from '@/types';
 import { getEmployees, addEmployee, updateEmployee, deleteEmployee } from '@/utils/storage';
-import { Plus, Pencil, Trash2, Upload, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload, X, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { EmployeeAvatar } from '@/components/EmployeeAvatar';
 
@@ -21,6 +21,7 @@ export const EmployeesManager = () => {
     photo: '',
     pin: '',
   });
+  const [showPin, setShowPin] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -122,6 +123,7 @@ export const EmployeesManager = () => {
     setIsDialogOpen(false);
     setEditingEmployee(null);
     setFormData({ name: '', avatar: '', photo: '', pin: '' });
+    setShowPin(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -214,14 +216,30 @@ export const EmployeesManager = () => {
               </div>
               <div>
                 <Label htmlFor="pin">PIN (6 dígitos)</Label>
-                <Input
-                  id="pin"
-                  type="password"
-                  value={formData.pin}
-                  onChange={(e) => setFormData({ ...formData, pin: e.target.value })}
-                  placeholder="123456"
-                  maxLength={6}
-                />
+                <div className="relative">
+                  <Input
+                    id="pin"
+                    type={showPin ? "text" : "password"}
+                    value={formData.pin}
+                    onChange={(e) => setFormData({ ...formData, pin: e.target.value })}
+                    placeholder="123456"
+                    maxLength={6}
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                    onClick={() => setShowPin(!showPin)}
+                  >
+                    {showPin ? (
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    )}
+                  </Button>
+                </div>
               </div>
               <div className="flex gap-2">
                 <Button type="submit" className="flex-1">
