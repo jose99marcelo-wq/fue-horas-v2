@@ -18,7 +18,7 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
   const [selectedWeek, setSelectedWeek] = useState<Date>(new Date());
   const [gridData, setGridData] = useState<Record<string, string | null>>({});
   const [works, setWorks] = useState<Work[]>([]);
-  const [workHoursSummary, setWorkHoursSummary] = useState<{ workCode: string; workName: string; totalHours: number }[]>([]);
+  const [workHoursSummary, setWorkHoursSummary] = useState<{ workCode: string; workName: string; totalMilliseconds: number }[]>([]);
   const [activeSessions, setActiveSessions] = useState<TimeSession[]>([]);
   const [completedSessions, setCompletedSessions] = useState<CompletedSession[]>([]);
 
@@ -160,21 +160,21 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
       return isWithinInterval(sessionStart, { start: weekStart, end: weekEnd }) && session.status !== 'stopped';
     });
 
-    const workSummary = new Map<string, { workCode: string; workName: string; totalHours: number }>();
+    const workSummary = new Map<string, { workCode: string; workName: string; totalMilliseconds: number }>();
 
     // Process completed sessions
     weekSessions.forEach(session => {
       const workCode = session.workCode || session.workId;
       const existing = workSummary.get(session.workId);
-      const hours = session.totalDuration / 3600000;
+      const duration = session.totalDuration;
 
       if (existing) {
-        existing.totalHours += hours;
+        existing.totalMilliseconds += duration;
       } else {
         workSummary.set(session.workId, {
           workCode,
           workName: session.workName,
-          totalHours: hours
+          totalMilliseconds: duration
         });
       }
     });
@@ -187,20 +187,19 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
       // Calculate current duration for active session
       const endTime = session.status === 'running' ? now.getTime() : session.pausedTime;
       const duration = endTime - session.startTime - session.totalPausedDuration;
-      const hours = duration / 3600000;
 
       if (existing) {
-        existing.totalHours += hours;
+        existing.totalMilliseconds += duration;
       } else {
         workSummary.set(session.workId, {
           workCode,
           workName: session.workName,
-          totalHours: hours
+          totalMilliseconds: duration
         });
       }
     });
 
-    setWorkHoursSummary(Array.from(workSummary.values()).sort((a, b) => b.totalHours - a.totalHours));
+    setWorkHoursSummary(Array.from(workSummary.values()).sort((a, b) => b.totalMilliseconds - a.totalMilliseconds));
   };
 
   const goToPreviousWeek = () => {
@@ -213,6 +212,15 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
 
   const goToNextWeek = () => {
     setSelectedWeek(new Date(selectedWeek.getTime() + 7 * 24 * 60 * 60 * 1000));
+  };
+
+  const formatDuration = (milliseconds: number) => {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    return `${String(hours).padStart(2, '0')}h:${String(minutes).padStart(2, '0')}min:${String(seconds).padStart(2, '0')}s`;
   };
 
   return (
@@ -323,14 +331,14 @@ export const EmployeeWeeklySchedule = ({ employeeId, employeeName }: EmployeeWee
                     </TableCell>
                     <TableCell className="text-xs md:text-sm">{work.workName}</TableCell>
                     <TableCell className="text-right font-semibold text-xs md:text-sm">
-                      {work.totalHours.toFixed(2)}h
+                      {formatDuration(work.totalMilliseconds)}
                     </TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="bg-muted/50 font-bold">
                   <TableCell colSpan={2} className="text-xs md:text-sm">Total Geral</TableCell>
                   <TableCell className="text-right text-xs md:text-sm">
-                    {workHoursSummary.reduce((acc, work) => acc + work.totalHours, 0).toFixed(2)}h
+                    {formatDuration(workHoursSummary.reduce((acc, work) => acc + work.totalMilliseconds, 0))}
                   </TableCell>
                 </TableRow>
               </TableBody>
