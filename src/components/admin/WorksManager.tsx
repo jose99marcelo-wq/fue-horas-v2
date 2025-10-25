@@ -16,7 +16,7 @@ export const WorksManager = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingWork, setEditingWork] = useState<Work | null>(null);
   const [formData, setFormData] = useState({
-    id: '',
+    code: '',
     name: '',
     customer: '',
   });
@@ -35,14 +35,14 @@ export const WorksManager = () => {
     if (work) {
       setEditingWork(work);
       setFormData({
-        id: work.id,
+        code: work.code || '',
         name: work.name,
         customer: work.customer || '',
       });
     } else {
       setEditingWork(null);
       setFormData({
-        id: '',
+        code: '',
         name: '',
         customer: '',
       });
@@ -54,7 +54,7 @@ export const WorksManager = () => {
     setIsDialogOpen(false);
     setEditingWork(null);
     setFormData({
-      id: '',
+      code: '',
       name: '',
       customer: '',
     });
@@ -64,7 +64,7 @@ export const WorksManager = () => {
     e.preventDefault();
 
     // Validate required fields
-    if (!formData.id.trim() || !formData.name.trim()) {
+    if (!formData.code.trim() || !formData.name.trim()) {
       toast({
         title: 'Erro',
         description: 'Por favor, preencha o ID e o descritivo da obra.',
@@ -74,7 +74,7 @@ export const WorksManager = () => {
     }
 
     // Validate ID length
-    if (formData.id.length > 50) {
+    if (formData.code.length > 50) {
       toast({
         title: 'Erro',
         description: 'O ID da obra deve ter no máximo 50 caracteres.',
@@ -85,9 +85,9 @@ export const WorksManager = () => {
 
     try {
       if (editingWork) {
-        // Check if ID changed and if new ID already exists
-        if (formData.id !== editingWork.id) {
-          const existing = works.find(w => w.id === formData.id);
+        // Check if code changed and if new code already exists
+        if (formData.code !== editingWork.code) {
+          const existing = works.find(w => w.code?.toLowerCase() === formData.code.toLowerCase());
           if (existing) {
             toast({
               title: 'Erro',
@@ -98,27 +98,22 @@ export const WorksManager = () => {
           }
         }
 
-        // Update existing work using upsert
+        // Update existing work
         const { error } = await supabase
           .from('works')
-          .upsert({
-            id: formData.id,
+          .update({
+            code: formData.code,
             name: formData.name,
             customer: formData.customer,
-          });
+          })
+          .eq('id', editingWork.id);
 
         if (error) throw error;
 
-        // Update local state
-        const updatedWorks = works.map(w => 
-          w.id === editingWork.id 
-            ? { id: formData.id, name: formData.name, customer: formData.customer }
-            : w
-        );
-        setWorks(updatedWorks);
+        await loadWorks();
       } else {
-        // Check if ID already exists
-        const existing = works.find(w => w.id === formData.id);
+        // Check if code already exists
+        const existing = works.find(w => w.code?.toLowerCase() === formData.code.toLowerCase());
         if (existing) {
           toast({
             title: 'Erro',
@@ -132,15 +127,14 @@ export const WorksManager = () => {
         const { error } = await supabase
           .from('works')
           .insert({
-            id: formData.id,
+            code: formData.code,
             name: formData.name,
             customer: formData.customer,
           });
 
         if (error) throw error;
 
-        // Add to local state
-        setWorks([...works, { id: formData.id, name: formData.name, customer: formData.customer }]);
+        await loadWorks();
       }
 
       handleCloseDialog();
@@ -219,7 +213,7 @@ export const WorksManager = () => {
               ) : (
                 works.map((work) => (
                   <TableRow key={work.id}>
-                    <TableCell className="font-medium">{work.id}</TableCell>
+                    <TableCell className="font-medium">{work.code}</TableCell>
                     <TableCell>{work.name}</TableCell>
                     <TableCell>{work.customer}</TableCell>
                     <TableCell className="text-right">
@@ -264,8 +258,8 @@ export const WorksManager = () => {
               <Label htmlFor="workId">ID Obra *</Label>
               <Input
                 id="workId"
-                value={formData.id}
-                onChange={(e) => setFormData({ ...formData, id: e.target.value.trim() })}
+                value={formData.code}
+                onChange={(e) => setFormData({ ...formData, code: e.target.value.trim() })}
                 placeholder="Ex: 001"
                 maxLength={50}
               />

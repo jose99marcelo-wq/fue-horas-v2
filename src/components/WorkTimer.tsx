@@ -172,7 +172,7 @@ export const WorkTimer = ({ employeeId, employeeName, works, onBack }: WorkTimer
                   <SelectItem key={work.id} value={work.id} className="text-base md:text-lg py-2 md:py-3">
                     <div>
                       <div>
-                        <span className="font-bold">{work.id}</span>
+                        <span className="font-bold">{work.code || work.id}</span>
                         <span> - {work.name}</span>
                       </div>
                       <div className="text-xs md:text-sm text-muted-foreground">{work.customer}</div>

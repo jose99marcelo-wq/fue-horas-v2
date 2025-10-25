@@ -8,6 +8,7 @@ export interface Employee {
 
 export interface Work {
   id: string;
+  code?: string;
   name: string;
   customer: string;
 }

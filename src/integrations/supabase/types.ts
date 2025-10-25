@@ -228,18 +228,21 @@ export type Database = {
       }
       works: {
         Row: {
+          code: string | null
           created_at: string | null
           customer: string
           id: string
           name: string
         }
         Insert: {
+          code?: string | null
           created_at?: string | null
           customer: string
           id?: string
           name: string
         }
         Update: {
+          code?: string | null
           created_at?: string | null
           customer?: string
           id?: string
@@ -259,10 +262,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin: {
-        Args: { _user_id: string }
-        Returns: boolean
-      }
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "employee"

@@ -103,6 +103,7 @@ export const saveWorks = async (works: Work[]) => {
     .from('works')
     .upsert(works.map(work => ({
       id: work.id,
+      code: work.code,
       name: work.name,
       customer: work.customer
     })), {

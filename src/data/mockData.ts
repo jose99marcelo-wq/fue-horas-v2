@@ -43,26 +43,31 @@ const defaultEmployees: Employee[] = [
 const defaultWorks: Work[] = [
   {
     id: '1',
+    code: '001',
     name: 'Obra Edifício Central',
     customer: 'Cliente A',
   },
   {
     id: '2',
+    code: '002',
     name: 'Renovação Hotel Mar',
     customer: 'Cliente B',
   },
   {
     id: '3',
+    code: '003',
     name: 'Construção Residencial Norte',
     customer: 'Cliente C',
   },
   {
     id: '4',
+    code: '004',
     name: 'Ampliação Fábrica Sul',
     customer: 'Cliente D',
   },
   {
     id: '5',
+    code: '005',
     name: 'Reabilitação Centro Histórico',
     customer: 'Cliente E',
   },
