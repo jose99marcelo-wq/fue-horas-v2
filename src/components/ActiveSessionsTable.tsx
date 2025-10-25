@@ -98,7 +98,7 @@ export const ActiveSessionsTable = () => {
                   <TableCell>
                     <div>
                       <div className="text-sm md:text-base">
-                        <span className="font-bold">{work?.id}</span>
+                        <span className="font-bold">{work?.code}</span>
                         <span className="font-medium"> - {work?.name}</span>
                       </div>
                       <div className="text-xs md:text-sm text-muted-foreground">{work?.customer}</div>
